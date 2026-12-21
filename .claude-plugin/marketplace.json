@@ -1,0 +1,15 @@
+{
+  "name": "ecmact",
+  "description": "The plugins of the ECMact library",
+  "owner": {
+    "name": "Alexandr Priadchenko",
+    "url": "https://github.com/eternalvision"
+  },
+  "plugins": [
+    {
+      "name": "ecmact",
+      "source": "./plugins/ecmact",
+      "description": "Teaches Claude the ECMact library: its guides, types and examples"
+    }
+  ]
+}
