@@ -1,0 +1,56 @@
+name: Sync the reference
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'npm:ecmact@<version> or github:eternalvision/ecmact#<full sha>; empty takes the newest release'
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: sync-reference
+
+env:
+  BRANCH: sync/reference
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # the script needs no package of the repository
+      - name: Copy the reference
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: npm run sync -- ${SOURCE:+"$SOURCE"}
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "the copy is up to date"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git add plugins/ecmact/reference.source plugins/ecmact/skills/ecmact/reference
+          git commit -m 'chore: sync the copy of the reference'
+          git push --force origin "$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head "$BRANCH" --title 'chore: sync the copy of the reference' --body ''
+          fi
