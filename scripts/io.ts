@@ -49,15 +49,17 @@ export const readCopy = (): Files =>
 export const writeCopy = (files: Files, line: string): void => {
   const current = readCopy();
   const changed = current.size > 0 && differences(files, current).length > 0;
-  // written beside the copy first, so that a failure leaves the old copy whole
-  const next = `${COPY}.next`;
-  rmSync(next, { recursive: true, force: true });
+  // everything that can fail is done before the copy is touched
+  const plugged = changed ? bumpPatch(readFileSync(PLUGIN_FILE, 'utf8')) : null;
+  const [next, old] = [`${COPY}.next`, `${COPY}.old`];
+  for (const folder of [next, old]) rmSync(folder, { recursive: true, force: true });
   mkdirSync(next, { recursive: true });
   for (const [name, data] of files) writeFileSync(join(next, name), data);
-  rmSync(COPY, { recursive: true, force: true });
+  if (existsSync(COPY)) renameSync(COPY, old);
   renameSync(next, COPY);
+  rmSync(old, { recursive: true, force: true });
   writeFileSync(SOURCE_FILE, `${line}\n`);
-  if (changed) writeFileSync(PLUGIN_FILE, bumpPatch(readFileSync(PLUGIN_FILE, 'utf8')));
+  if (plugged) writeFileSync(PLUGIN_FILE, plugged);
 };
 
 /**
@@ -108,10 +110,17 @@ const cloneHistory = (): string => {
  *
  * @param base - A commit or tag.
  * @param head - The one that may contain it.
- * @returns Whether `head` is `base` or one of its descendants; false for a commit the clone does not have.
+ * @returns Whether `head` is `base` or one of its descendants; throws when git cannot tell, as for an unknown name.
  */
-export const contains = (base: string, head: string): boolean =>
-  spawnSync('git', ['-C', cloneHistory(), 'merge-base', '--is-ancestor', base, head]).status === 0;
+export const contains = (base: string, head: string): boolean => {
+  const { status, stderr, error } = spawnSync(
+    'git',
+    ['-C', cloneHistory(), 'merge-base', '--is-ancestor', base, head],
+    { encoding: 'utf8' },
+  );
+  if (status === 0 || status === 1) return status === 0;
+  throw new Error(`cannot compare ${base} with ${head}: ${error?.message ?? stderr.trim()}`);
+};
 
 /**
  * Opens a source for reading the files of its `llm/` folder. A commit must be one of `main`: GitHub also serves the
@@ -124,7 +133,7 @@ export const openSource = async (
   source: Source,
 ): Promise<(path: string) => Promise<Uint8Array>> => {
   if (source.kind === 'github') {
-    if (!contains(source.sha, 'main')) {
+    if (!contains(source.sha, 'refs/heads/main')) {
       throw new Error(`${source.sha} is not a commit of main of ${REPOSITORY}`);
     }
     const base = `https://raw.githubusercontent.com/${REPOSITORY}/${source.sha}/llm`;
