@@ -1,14 +1,5 @@
-import { bumpPatch, holds, keepsPinned } from '#server/pin/update';
+import { bumpPatch, keepsPinned } from '#server/pin/update';
 import { describe, expect, it } from 'vitest';
-
-describe('holds', () => {
-  it('is true when the head of a comparison contains its base', () => {
-    expect(holds('ahead')).toBe(true);
-    expect(holds('identical')).toBe(true);
-    expect(holds('behind')).toBe(false);
-    expect(holds('diverged')).toBe(false);
-  });
-});
 
 describe('keepsPinned', () => {
   it('refuses to move to a release older than the copy', () => {

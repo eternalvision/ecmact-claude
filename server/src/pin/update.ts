@@ -1,14 +1,6 @@
 import { compareVersions } from '#server/semver';
 
 /**
- * Reads the status of a comparison of GitHub, `compare/<base>...<head>`.
- *
- * @param status - The status the API answers.
- * @returns Whether the head contains the base.
- */
-export const holds = (status: string): boolean => status === 'ahead' || status === 'identical';
-
-/**
  * Tells whether a release must not replace the copy, so that a sync never moves back.
  *
  * @param copied - The version of the manifest of the copy.

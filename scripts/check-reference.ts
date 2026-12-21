@@ -17,7 +17,7 @@ const newest = newestRelease();
 const stale = staleness({
   version,
   newest,
-  containsRelease: source.kind === 'npm' || (await contains(`v${newest}`, source.sha)),
+  containsRelease: source.kind === 'npm' || contains(`v${newest}`, source.sha),
 });
 if (stale) problems.push(`${stale}; run "npm run sync -- <source>" with a newer source`);
 if (problems.length > 0) {
