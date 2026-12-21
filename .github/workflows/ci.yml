@@ -35,8 +35,6 @@ jobs:
       - run: npm test
       - run: npm run check:reference
         if: matrix.node == 22
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
 
   validate:
     runs-on: ubuntu-latest

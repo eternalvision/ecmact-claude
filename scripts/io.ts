@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { differences, type Files } from '#server/pin/copy';
 import { REPOSITORY, type Source } from '#server/pin/source';
-import { bumpPatch, holds } from '#server/pin/update';
+import { bumpPatch } from '#server/pin/update';
 
 const plugin = join(import.meta.dirname, '..', 'plugins', 'ecmact');
 
@@ -49,15 +49,17 @@ export const readCopy = (): Files =>
 export const writeCopy = (files: Files, line: string): void => {
   const current = readCopy();
   const changed = current.size > 0 && differences(files, current).length > 0;
-  // written beside the copy first, so that a failure leaves the old copy whole
-  const next = `${COPY}.next`;
-  rmSync(next, { recursive: true, force: true });
+  // everything that can fail is done before the copy is touched
+  const plugged = changed ? bumpPatch(readFileSync(PLUGIN_FILE, 'utf8')) : null;
+  const [next, old] = [`${COPY}.next`, `${COPY}.old`];
+  for (const folder of [next, old]) rmSync(folder, { recursive: true, force: true });
   mkdirSync(next, { recursive: true });
   for (const [name, data] of files) writeFileSync(join(next, name), data);
-  rmSync(COPY, { recursive: true, force: true });
+  if (existsSync(COPY)) renameSync(COPY, old);
   renameSync(next, COPY);
+  rmSync(old, { recursive: true, force: true });
   writeFileSync(SOURCE_FILE, `${line}\n`);
-  if (changed) writeFileSync(PLUGIN_FILE, bumpPatch(readFileSync(PLUGIN_FILE, 'utf8')));
+  if (plugged) writeFileSync(PLUGIN_FILE, plugged);
 };
 
 /**
@@ -69,31 +71,55 @@ export const newestRelease = (): string =>
   execFileSync('npm', ['view', 'ecmact', 'version'], { encoding: 'utf8' }).trim();
 
 /**
- * Downloads an address.
+ * Downloads a file of the library.
  *
  * @param url - The address.
- * @returns The body; rejects on any status but success.
+ * @returns The content; rejects on any status but success.
  */
-const download = async (url: string): Promise<Response> => {
-  const token = process.env['GITHUB_TOKEN'];
-  const headers: Record<string, string> =
-    token && url.startsWith('https://api.github.com/') ? { authorization: `Bearer ${token}` } : {};
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
+const download = async (url: string): Promise<Uint8Array> => {
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  return response;
+  return new Uint8Array(await response.arrayBuffer());
+};
+
+/** The history of the library, cloned once a run. */
+let history: string | undefined;
+
+/**
+ * Clones the commits of the library, its branches and tags, without files. It has no rate limit and needs no token.
+ *
+ * @returns The folder of the bare clone.
+ */
+const cloneHistory = (): string => {
+  if (history) return history;
+  const folder = mkdtempSync(join(tmpdir(), 'ecmact-history-'));
+  process.on('exit', () => rmSync(folder, { recursive: true, force: true }));
+  execFileSync('git', [
+    'clone',
+    '--bare',
+    '--quiet',
+    '--filter=tree:0',
+    `https://github.com/${REPOSITORY}.git`,
+    folder,
+  ]);
+  return (history = folder);
 };
 
 /**
  * Tells whether a commit of the library contains another one.
  *
- * @param base - A commit, tag or branch.
+ * @param base - A commit or tag.
  * @param head - The one that may contain it.
- * @returns Whether `head` is `base` or one of its descendants.
+ * @returns Whether `head` is `base` or one of its descendants; throws when git cannot tell, as for an unknown name.
  */
-export const contains = async (base: string, head: string): Promise<boolean> => {
-  const url = `https://api.github.com/repos/${REPOSITORY}/compare/${base}...${head}?per_page=1`;
-  const { status } = (await (await download(url)).json()) as { status: string };
-  return holds(status);
+export const contains = (base: string, head: string): boolean => {
+  const { status, stderr, error } = spawnSync(
+    'git',
+    ['-C', cloneHistory(), 'merge-base', '--is-ancestor', base, head],
+    { encoding: 'utf8' },
+  );
+  if (status === 0 || status === 1) return status === 0;
+  throw new Error(`cannot compare ${base} with ${head}: ${error?.message ?? stderr.trim()}`);
 };
 
 /**
@@ -107,11 +133,11 @@ export const openSource = async (
   source: Source,
 ): Promise<(path: string) => Promise<Uint8Array>> => {
   if (source.kind === 'github') {
-    if (!(await contains(source.sha, 'main'))) {
+    if (!contains(source.sha, 'refs/heads/main')) {
       throw new Error(`${source.sha} is not a commit of main of ${REPOSITORY}`);
     }
     const base = `https://raw.githubusercontent.com/${REPOSITORY}/${source.sha}/llm`;
-    return async (path) => new Uint8Array(await (await download(`${base}/${path}`)).arrayBuffer());
+    return (path) => download(`${base}/${path}`);
   }
   const folder = mkdtempSync(join(tmpdir(), 'ecmact-'));
   process.on('exit', () => rmSync(folder, { recursive: true, force: true }));

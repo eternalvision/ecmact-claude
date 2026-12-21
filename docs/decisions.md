@@ -27,4 +27,5 @@ aside: no `version` in the manifest, which P03 asks for.
 
 ## C5 (2026-12-21) A commit source must be a commit of main
 
-GitHub serves the commits of every fork under the path of the library, so both scripts compare the sha with `main`.
+GitHub serves the commits of every fork under the path of the library, so both scripts check the sha against `main` in a clone of
+the history. The GitHub API was set aside after a first run of the sync: without a token a runner gets 403.
