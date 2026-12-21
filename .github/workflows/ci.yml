@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  # the sync workflow starts CI on its branch this way: a pull request it opens would wait for an approval
-  workflow_dispatch:
 
 permissions:
   contents: read

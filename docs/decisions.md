@@ -3,11 +3,15 @@
 The decisions of the specification and the plan are numbered D1xx and PLx in
 [`eternalvision/ecmact`](https://github.com/eternalvision/ecmact/blob/main/docs/decisions.md).
 
-## C1 (2026-12-21) The sync starts CI itself (US4 AC-07)
+## C1 (2026-12-21) The CI of a sync pull request is approved by hand (US4 AC-07)
 
-GitHub documents (github/docs, "GITHUB_TOKEN", read on 21 December 2026) that a pull request opened with `GITHUB_TOKEN` gets its runs in an "approval required" state, and that
-`workflow_dispatch` always starts a run. The sync workflow pushes `sync/reference` and dispatches `ci.yml` on it, so no
-secret is needed. Set aside: a token of a GitHub App or a personal token, which only the owner can set.
+A pull request opened with `GITHUB_TOKEN` gets its run in an "approval required" state (github/docs, "GITHUB_TOKEN",
+read on 21 December 2026). The owner, or a session on their word, presses "Approve workflows to run" before the merge;
+no secret is needed and a person looks at a copy before users get it. Proven on #9: after the approval the pull request
+showed `check (22)`, `check (24)` and `validate`, all green.
+
+Set aside: dispatching `ci.yml` from the sync, tried first; its run passed on the head of #9 and the pull request showed
+no check. A token of a GitHub App or a personal token, which starts CI unasked but is a secret to keep.
 
 ## C2 (2026-12-21) What the sync takes without a source
 
