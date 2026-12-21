@@ -1,0 +1,13 @@
+{
+  "name": "ecmact",
+  "version": "0.1.0",
+  "description": "Teaches Claude the ECMact library: its guides, types and examples",
+  "author": {
+    "name": "Alexandr Priadchenko",
+    "url": "https://github.com/eternalvision"
+  },
+  "homepage": "https://github.com/eternalvision/ecmact-claude#readme",
+  "repository": "https://github.com/eternalvision/ecmact-claude",
+  "license": "MIT",
+  "keywords": ["ecmact", "web-components", "custom-elements", "signals", "widgets"]
+}

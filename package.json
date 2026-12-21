@@ -1,0 +1,45 @@
+{
+  "name": "ecmact-claude",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Claude Code plugin of ECMact and its marketplace",
+  "type": "module",
+  "license": "MIT",
+  "author": "Alexandr Priadchenko",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eternalvision/ecmact-claude.git"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "imports": {
+    "#server/*": "./server/src/*.ts",
+    "#server-tests/*": "./server/tests/*.ts",
+    "#scripts/*": "./scripts/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc",
+    "test": "vitest run --coverage",
+    "sync": "node scripts/sync-reference.ts",
+    "check:reference": "node scripts/check-reference.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsdoc": "^65.9.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "jiti": "^2.7.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
