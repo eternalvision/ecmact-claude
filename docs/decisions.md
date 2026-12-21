@@ -6,7 +6,8 @@ The decisions of the specification and the plan are numbered D1xx and PLx in
 ## C1 (2026-12-21) The CI of a sync pull request is approved by hand (US4 AC-07)
 
 A pull request opened with `GITHUB_TOKEN` gets its run in an "approval required" state (github/docs, "GITHUB_TOKEN",
-read on 21 December 2026). The owner, or a session on their word, presses "Approve workflows to run" before the merge;
+read on 21 December 2026). The owner, or a session on their word, presses "Approve workflows to run" after each push to
+`sync/reference` and before the merge;
 no secret is needed and a person looks at a copy before users get it. Proven on #9: after the approval the pull request
 showed `check (22)`, `check (24)` and `validate`, all green.
 

@@ -1,6 +1,6 @@
 # Handoff: US4 done (2026-12-21)
 
-State: F4 of `eternalvision/ecmact#283`. US4 (#1) is done; `/ecmact:review` of AC-01 comes with US6: the marketplace, the plugin `ecmact` 0.1.0 with a small
+State: F4 of `eternalvision/ecmact#283`. US4 (#1) is done (AC-07 is enforced only once the ruleset below exists); `/ecmact:review` of AC-01 comes with US6: the marketplace, the plugin `ecmact` 0.1.0 with a small
 skill, the copy of the reference pinned at `eternalvision/ecmact@5d4ea27` (3.1.2), the sync and check scripts, CI.
 Records: `docs/records/`. Decisions: `docs/decisions.md`.
 
@@ -19,6 +19,7 @@ Open, the owner's:
 
 - A ruleset on `main` that requires `check (22)`, `check (24)` and `validate`; without it nothing blocks a merge before
   the approval.
-- Each pull request of the weekly sync: "Approve workflows to run", then the merge.
+- Each push to `sync/reference` (a new pull request, or a new copy in an open one): "Approve workflows to run", then
+  the merge. Whether a later push to an open one is held again is not verified.
 
 Models: stories on Sonnet 5.5, reviews on Opus 5.5.
