@@ -12,7 +12,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write
 
 concurrency:
   group: sync-reference
@@ -38,6 +37,7 @@ jobs:
         env:
           SOURCE: ${{ inputs.source }}
         run: npm run sync -- ${SOURCE:+"$SOURCE"}
+      # the run of CI on the pull request waits for "Approve workflows to run": GitHub asks it for GITHUB_TOKEN
       - name: Open the pull request
         env:
           GH_TOKEN: ${{ github.token }}
@@ -52,10 +52,9 @@ jobs:
           git add plugins/ecmact
           git commit -m 'chore: sync the copy of the reference'
           gh auth setup-git
-          # an unchanged branch is not pushed or checked again
+          # an unchanged branch is not pushed again, so an approved run stays
           if ! { git fetch --depth 1 origin "$BRANCH" && git diff --quiet FETCH_HEAD HEAD; }; then
             git push --force origin "$BRANCH"
-            gh workflow run ci.yml --ref "$BRANCH"
           fi
           if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
             gh pr create --base main --head "$BRANCH" --title 'chore: sync the copy of the reference' --body ''
