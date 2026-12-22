@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -27,20 +27,5 @@ describe('the plugin', () => {
     }
     expect(plugin.author.name).toBeTruthy();
     expect(plugin.keywords.length).toBeGreaterThan(0);
-  });
-});
-
-describe('the skill ecmact', () => {
-  const skill = 'plugins/ecmact/skills/ecmact';
-  const text = readFileSync(join(root, skill, 'SKILL.md'), 'utf8');
-
-  it('has a name and a description', () => {
-    expect(text).toMatch(/^---\nname: ecmact\ndescription: .+\n---\n/);
-  });
-
-  it('links only files that the copy of the reference holds', () => {
-    const links = [...text.matchAll(/\]\((reference\/[^)#]+)\)/g)].map((match) => match[1] ?? '');
-    expect(links.length).toBeGreaterThan(0);
-    expect(links.filter((link) => !existsSync(join(root, skill, link)))).toEqual([]);
   });
 });

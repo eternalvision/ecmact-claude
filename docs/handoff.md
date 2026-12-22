@@ -1,12 +1,12 @@
-# Handoff: US7 done (2026-12-22)
+# Handoff: US5 done (2026-12-22)
 
-State: F4 of `eternalvision/ecmact#283`. US4 (#1) and US7 (#2, the MCP server) are done. The plugin `ecmact` is 0.2.0:
+State: F4 of `eternalvision/ecmact#283`. US4 (#1), US7 (#2, the MCP server) and US5 (#3, the skill `ecmact`, S7) are done. The plugin `ecmact` is 0.3.0:
 a skill with the copy of the reference (pinned at `eternalvision/ecmact@5d4ea27`, 3.1.2) and a stdio server `ecmact`
 with `search_docs`, `get_api` and `list_examples` (`plugins/ecmact/mcp/server.mjs`, committed; `npm run build` makes it,
 `npm run check:bundle` and `npm test` compare a fresh build with it). Records: `docs/records/` (the SDK, the server's
 numbers and criteria). Decisions: `docs/decisions.md` (S1 to S6).
 
-Next: US5 (#3, the skill `ecmact`, which names the tools of the server), US6 (#4), US9 (#5). The plan is in `ecmact`,
+Next: US6 (#4, the command skills: copy the rule table of the skill, S7), US9 (#5; E7 grades US5 AC-03). The plan is in `ecmact`,
 `docs/plans/2026-12-20-claude-plugin-plan.md`.
 
 Rules a change must keep:
