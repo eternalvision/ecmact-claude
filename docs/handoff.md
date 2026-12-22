@@ -1,6 +1,6 @@
-# Handoff: US6 done (2026-12-22)
+# Handoff: US6 code done, AC-01 to AC-05 not verified (2026-12-22)
 
-State: F4 of `eternalvision/ecmact#283`. US4 (#1), US7 (#2, the MCP server) and US5 (#3, the skill `ecmact`, S7) and US6 (#4, the commands `new`, `component`, `widget`, `review`, S8) are done. The plugin `ecmact` is 0.4.0:
+State: F4 of `eternalvision/ecmact#283`. US4 (#1), US7 (#2, the MCP server) and US5 (#3, the skill `ecmact`, S7) are done; US6 (#4, the commands `new`, `component`, `widget`, `review`, S8) is built and only its AC-06 is verified. The plugin `ecmact` is 0.4.0:
 a skill with the copy of the reference (pinned at `eternalvision/ecmact@5d4ea27`, 3.1.2) and a stdio server `ecmact`
 with `search_docs`, `get_api` and `list_examples` (`plugins/ecmact/mcp/server.mjs`, committed; `npm run build` makes it,
 `npm run check:bundle` and `npm test` compare a fresh build with it). Records: `docs/records/` (the SDK, the server's
@@ -23,7 +23,7 @@ Open, the owner's:
 
 - A ruleset on `main` that requires `check (22)`, `check (24)` and `validate`.
 - Each push to `sync/reference`: "Approve workflows to run", then the merge (C1).
-- Not verified: the manual checks of US6 (AC-02 to AC-05 in `docs/records/commands-2026-12-22.md`), which need a model call; a real Claude Code session that starts the server from the installed plugin; the start time on the CI
+- Not verified: the manual checks of US6 (AC-01 to AC-05 in `docs/records/commands-2026-12-22.md`), which need a model call; a real Claude Code session that starts the server from the installed plugin; the start time on the CI
   runner (the record has the one of the session machine).
 
 Models: stories on Sonnet 5.5, reviews on Opus 5.5 (the review of US7 ran on `claude-opus-5-6`).
