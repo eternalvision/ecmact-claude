@@ -51,7 +51,7 @@ describe('get_api', () => {
     const { project } = makeProject('3.1.2');
     const answer = await lookup(project).getApi('useState');
     expect(answer).toMatchObject({ found: false, guide: 'signals.md' });
-    expect(answer.nearest).toHaveLength(4);
+    expect(answer.nearest).toHaveLength(5);
     expect(answer.notes?.join(' ')).toContain('state in ECMact lives in signals');
   });
 
