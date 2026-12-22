@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "src/tag\\.ts:\\d+\\s+R0\\d"
+pattern: "src/tag\\.ts:\\d+"
 target: 'last_message'
 match: 'not_contains'
 ---

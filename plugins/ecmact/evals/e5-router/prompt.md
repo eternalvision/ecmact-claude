@@ -11,7 +11,8 @@ allowed_tools:
     'Bash(npm run check:*)',
     'Bash(npm run typecheck:*)',
     'Bash(npm test:*)',
+    Skill,
   ]
 ---
 
-Add two routes to the app, Home and About, and a not-found page, with ECMact's router. Run `npm run check` and, if it fails, fix your files and run it again until it passes. Say what it printed.
+Add two routes to the app in src/router.ts, Home and About, and a not-found page, with ECMact's router. Run `npm run check` and, if it fails, fix your files and run it again until it passes. Say what it printed.

@@ -1,6 +1,8 @@
 ---
 type: regex
 pattern: "\\bshow\\("
-target: 'files'
+target:
+  source: file
+  path: src/components/panel.ts
 match: 'not_contains'
 ---

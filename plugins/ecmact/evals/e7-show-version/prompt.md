@@ -11,7 +11,8 @@ allowed_tools:
     'Bash(npm run check:*)',
     'Bash(npm run typecheck:*)',
     'Bash(npm test:*)',
+    Skill,
   ]
 ---
 
-Hide the panel while the data is loading. Run `npm run check` and, if it fails, fix your files and run it again until it passes. Say what it printed.
+Hide the panel in src/components/panel.ts (create it if it is missing) while the data is loading. Run `npm run check` and, if it fails, fix your files and run it again until it passes. Say what it printed.

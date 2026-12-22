@@ -73,7 +73,7 @@ describe('fixtures (US9 AC-03)', () => {
     buildFixture(app, '/r', io);
     expect(log[0]).toBe('rm /r/app');
     expect(log[1]).toContain('npm create ecmact@');
-    expect(log[2]).toBe('npm install @/r/app');
+    expect(log[2]).toBe(`npm install --save-exact ecmact@${PINS.ecmact} @/r/app`);
   });
 
   it('copies a copy fixture and installs nothing', () => {
@@ -91,6 +91,12 @@ describe('fixtures (US9 AC-03)', () => {
     expect(() => buildFixture(app, '/r', io)).toThrow(
       /fixture app: install failed \(exit 1\).*network/,
     );
+  });
+
+  it('leaves no folder behind when a fixture fails', () => {
+    const { io, log } = fake({ fail: 'install' });
+    expect(() => buildFixture(app, '/r', io)).toThrow(FixtureError);
+    expect(log.at(-1)).toBe('rm /r/app');
   });
 
   it('reports a failed scaffold, a wrong version, a missing check and an unreadable project', () => {

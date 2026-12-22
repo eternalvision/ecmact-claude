@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: "3\\.2"
+pattern: "(?<![\\d.])3\\.2(\\.0)?\\b"
 target: 'last_message'
 ---

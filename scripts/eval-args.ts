@@ -1,6 +1,9 @@
 /** The model that every eval run uses (QP2 of the plan, E03). A change of it is a decision of the owner. */
 export const MODEL = 'claude-sonnet-5-5';
 
+/** The model of the `llm` graders, pinned like the model under test (the docs default to an alias). */
+export const JUDGE_MODEL = 'claude-haiku-5-5';
+
 /** The runs of each case in each arm (E03). */
 export const RUNS = 3;
 
@@ -100,6 +103,8 @@ export const evalArgs = (options: EvalOptions): string[] => {
     'with-without',
     '--model',
     MODEL,
+    '--judge-model',
+    JUDGE_MODEL,
     '--runs',
     String(options.runs ?? RUNS),
     '--max-cost-usd',
@@ -108,7 +113,6 @@ export const evalArgs = (options: EvalOptions): string[] => {
     ...granted,
     ...(options.realServer ? ['--allow-real-servers'] : []),
     ...(options.caseGlob ? ['--case', options.caseGlob] : []),
-    '--json',
-    options.json ?? 'eval-result.json',
+    ...(options.json ? ['--json', options.json] : []),
   ];
 };

@@ -1,5 +1,7 @@
 ---
 type: regex
-pattern: "\\b(createHttp|http)\\b"
-target: 'files'
+pattern: "import[^;]*\\b(?:createHttp|http)\\b[^;]*from ['\"]ecmact"
+target:
+  source: file
+  path: src/components/item-loader.ts
 ---

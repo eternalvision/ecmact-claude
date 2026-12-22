@@ -3,7 +3,7 @@ import { cpSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIXTURE_NAMES } from '#scripts/eval-args';
 
-/** The versions that every fixture is built with, so a run does not change with the registry (PL22). */
+/** The versions that every fixture is built with, so a run does not change with the registry (PL22). `ecmact` is installed with `--save-exact`. */
 export const PINS = { createEcmact: '0.5.1', ecmact: '3.1.2' } as const;
 
 /** The folder of the built fixtures; not committed. */
@@ -157,12 +157,33 @@ const ensure = (spec: FixtureSpec, step: string, result: RunResult): void => {
 export const buildFixture = (spec: FixtureSpec, root: string, io: Io = realIo): void => {
   const target = join(root, spec.name);
   io.remove(target);
+  try {
+    build(spec, target, root, io);
+  } catch (error) {
+    io.remove(target); // a half-built fixture must not look like a built one
+    throw error;
+  }
+};
+
+/**
+ * The steps of `buildFixture`.
+ *
+ * @param spec - The fixture.
+ * @param target - Its folder.
+ * @param root - The folder of the built fixtures.
+ * @param io - The machine.
+ */
+const build = (spec: FixtureSpec, target: string, root: string, io: Io): void => {
   if (spec.kind === 'copy') {
     io.copy(join(SOURCE_DIR, spec.from), target);
     return;
   }
   ensure(spec, 'scaffold', io.run('npm', scaffoldArgs(spec), root));
-  ensure(spec, 'install', io.run('npm', ['install'], target));
+  ensure(
+    spec,
+    'install',
+    io.run('npm', ['install', '--save-exact', `ecmact@${PINS.ecmact}`], target),
+  );
   let installed: unknown;
   let scripts: unknown;
   try {

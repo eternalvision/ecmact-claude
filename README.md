@@ -46,4 +46,4 @@ npm run eval -- --max-cost-usd <usd> [--case <glob>] [--runs <n>] [--real-server
 npm run recheck -- <kept sandbox>...
 ```
 
-The credentials are the ones of your own shell; no script reads them. Details: `docs/records/eval-setup-2026-12-22.md`.
+The credentials are the ones of your own shell; no script reads them. `npm run eval` exits 1 when a case is below the default threshold 1.0, which is stricter than the bar of the plan (two runs of three). `--keep-temp` keeps a sandbox of about 120 MB per run; `recheck` runs the code a model wrote, with a minimal environment but outside any sandbox. Details: `docs/records/eval-setup-2026-12-22.md`.

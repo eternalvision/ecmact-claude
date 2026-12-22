@@ -129,3 +129,7 @@ Answers are in `docs/records/eval-setup-2026-12-22.md`. The decisions:
 - `npm run eval` has no default ceiling and refuses to start without `--max-cost-usd`. The model, the runs and the arms
   are constants in `scripts/eval-args.ts`. The real MCP server is off unless `--real-server`: it runs outside the
   sandbox of shell tools. Recommendation: use it for the baseline, since the shipped plugin has it.
+- The review of this story (Opus 5.6) changed: content graders read a named file (`target: files` is a list of paths);
+  `Skill` is in `allowed_tools` of E1 to E10 and E1 to E8 have an unscored skill indicator; `ecmact` is installed with
+  `--save-exact`; a failed fixture leaves no folder; the judge model is pinned (`claude-haiku-5-5`); `recheck` runs with a
+  minimal environment; `--json` is optional; `plugins/ecmact/evals/results` is ignored.

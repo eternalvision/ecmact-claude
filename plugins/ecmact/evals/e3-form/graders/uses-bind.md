@@ -1,5 +1,7 @@
 ---
 type: regex
 pattern: "\\bbind\\s*:"
-target: 'files'
+target:
+  source: file
+  path: src/components/signup-form.ts
 ---

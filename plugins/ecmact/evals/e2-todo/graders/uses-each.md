@@ -1,5 +1,7 @@
 ---
 type: regex
 pattern: "\\beach\\("
-target: 'files'
+target:
+  source: file
+  path: src/components/todo-list.ts
 ---

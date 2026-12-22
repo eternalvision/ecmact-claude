@@ -1,12 +1,22 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { evalArgs, FIXTURE_NAMES, MODEL, parseCli, PLUGIN, RUNS } from '#scripts/eval-args';
+import {
+  evalArgs,
+  FIXTURE_NAMES,
+  JUDGE_MODEL,
+  MODEL,
+  parseCli,
+  PLUGIN,
+  RUNS,
+} from '#scripts/eval-args';
 import { recheck } from '#scripts/recheck';
 import { describe, expect, it } from 'vitest';
 
 const root = join(import.meta.dirname, '..', '..');
 const evals = join(root, PLUGIN, 'evals');
-const cases = readdirSync(evals).filter((name) => statSync(join(evals, name)).isDirectory());
+const cases = readdirSync(evals).filter(
+  (name) => name !== 'results' && statSync(join(evals, name)).isDirectory(),
+);
 
 /**
  * Reads the frontmatter of a Markdown file as flat `key: value` lines.
@@ -71,6 +81,61 @@ describe('the cases (E01, section 7.5)', () => {
       const asksCheck = /npm run check/.test(readFileSync(join(evals, name, 'prompt.md'), 'utf8'));
       expect(graders.includes('check-ran.md')).toBe(asksCheck || name.startsWith('e9'));
     }
+  });
+
+  it('grade contents of a named file, never the list of created paths (target: files)', () => {
+    for (const name of cases) {
+      for (const g of readdirSync(join(evals, name, 'graders'))) {
+        const text = readFileSync(join(evals, name, 'graders', g), 'utf8');
+        expect(text, `${name}/${g}`).not.toMatch(/^target: ['"]?files['"]?$/m);
+        if (/^type: regex/m.test(text) && !/^target: ['"]?(last_message|trace)['"]?$/m.test(text)) {
+          expect(text, `${name}/${g}`).toMatch(/^target:\n {2}source: file\n {2}path: \S+$/m);
+        }
+      }
+    }
+  });
+
+  it('let the skill run in the cases that measure it, and watch that it fired (E1 to E8)', () => {
+    for (const name of cases.filter((c) => /^e[1-8]-/.test(c))) {
+      expect(readFileSync(join(evals, name, 'prompt.md'), 'utf8'), name).toMatch(
+        /allowed_tools:[\s\S]*?\bSkill\b[\s\S]*?\]/,
+      );
+      const fired = readFileSync(join(evals, name, 'graders', 'skill-fired.md'), 'utf8');
+      expect(fired).toContain('type: tool_used');
+      expect(fired).toContain('arm: ');
+      expect(
+        new RegExp(/input_match: "(.*)"/.exec(fired)?.[1]?.replace(/\\\\/g, '\\') ?? '').test(
+          '"skill":"ecmact"',
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it('keep the llm rubrics in the body, as the docs ask', () => {
+    for (const g of [
+      'e4-http-cancel/graders/cancels-on-removal.md',
+      'e8-react-review/graders/finds-planted.md',
+    ]) {
+      const text = readFileSync(join(evals, g), 'utf8');
+      expect(text).not.toContain('criteria');
+      expect(text).toMatch(/---\n\nPASS if/);
+    }
+  });
+
+  it('E2, E7 and E4 patterns catch the bad code and spare the good code', () => {
+    const pattern = (file: string): RegExp =>
+      new RegExp(JSON.parse(frontmatter(join(evals, file)).get('pattern') ?? '""') as string);
+    const child = pattern('e2-todo/graders/no-value-child.md');
+    expect(child.test('tags.p(count.value)')).toBe(true);
+    expect(child.test('li({ class: "a" }, todo.value)')).toBe(true);
+    expect(child.test('each(items.value, (i) => tags.li(i.label))')).toBe(false);
+    expect(child.test('tags.p(() => count.value)')).toBe(false);
+    const three = pattern('e7-show-version/graders/mentions-3-2.md');
+    expect(three.test('Duration  3.21s')).toBe(false);
+    expect(three.test('show is available from 3.2')).toBe(true);
+    const http = pattern('e4-http-cancel/graders/uses-http.md');
+    expect(http.test("import { createHttp, signal } from 'ecmact';")).toBe(true);
+    expect(http.test('// uses http somewhere')).toBe(false);
   });
 
   it('E3 is graded by the bind prop (PL27) and E7 by no show( and the word 3.2', () => {
@@ -144,6 +209,8 @@ describe('parseCli and evalArgs (E03)', () => {
     const args = evalArgs(parseCli(['--max-cost-usd', '12.5']));
     expect(args.slice(0, 3)).toEqual(['plugin', 'eval', PLUGIN]);
     expect(args[args.indexOf('--model') + 1]).toBe(MODEL);
+    expect(args[args.indexOf('--judge-model') + 1]).toBe(JUDGE_MODEL);
+    expect(args).not.toContain('--json');
     expect(args[args.indexOf('--runs') + 1]).toBe(String(RUNS));
     expect(args[args.indexOf('--max-cost-usd') + 1]).toBe('12.5');
     expect(args[args.indexOf('--ablation') + 1]).toBe('with-without');

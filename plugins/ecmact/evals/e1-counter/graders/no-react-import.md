@@ -1,6 +1,8 @@
 ---
 type: regex
 pattern: 'from [''"]react'
-target: 'files'
+target:
+  source: file
+  path: src/components/tally.ts
 match: 'not_contains'
 ---
