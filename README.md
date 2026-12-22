@@ -35,3 +35,15 @@ copy differs from its source or is older than the newest release.
 ## Development
 
 Node 22. `npm ci`, then `npm run lint && npm run format:check && npm run typecheck && npm test`.
+
+## Evals
+
+The cases of the eval suite are in `plugins/ecmact/evals/`. Every run is a paid model call, so nothing runs in CI.
+
+```bash
+npm run fixtures
+npm run eval -- --max-cost-usd <usd> [--case <glob>] [--runs <n>] [--real-server]
+npm run recheck -- <kept sandbox>...
+```
+
+The credentials are the ones of your own shell; no script reads them. `npm run eval` exits 1 when a case is below the default threshold 1.0, which is stricter than the bar of the plan (two runs of three). `--keep-temp` keeps a sandbox of about 120 MB per run; `recheck` runs the code a model wrote, with a minimal environment but outside any sandbox. Details: `docs/records/eval-setup-2026-12-22.md`.

@@ -27,7 +27,10 @@
     "sync": "node scripts/sync-reference.ts",
     "check:reference": "node scripts/check-reference.ts",
     "build": "vite build",
-    "check:bundle": "node scripts/check-bundle.ts"
+    "check:bundle": "node scripts/check-bundle.ts",
+    "fixtures": "node scripts/fixtures.ts",
+    "eval": "node scripts/eval.ts",
+    "recheck": "node scripts/recheck.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

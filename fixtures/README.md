@@ -11,3 +11,6 @@ review of a fixture cannot read its own answers.
 - `widget-empty/`: `ecmact` and an empty `src/`. US6 AC-03: `/ecmact:widget pricetag` refuses the name, because a custom
   element name needs a hyphen, and proposes `price-tag`.
 - `no-ecmact/`: a project with no `ecmact` dependency. US6 AC-04: `/ecmact:review` says so and stops.
+- `react-habits/`: one file, `src/cart.ts`, with five planted mistakes for eval case E8; the answers are in
+  `react-habits.expected.json`. The folders `app`, `widget`, `review-rules` and `react-habits` of the evals are built into
+  `.eval-fixtures/` by `npm run fixtures`.

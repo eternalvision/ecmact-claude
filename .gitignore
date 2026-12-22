@@ -3,3 +3,6 @@ coverage
 .DS_Store
 plugins/ecmact/skills/ecmact/reference.next
 plugins/ecmact/skills/ecmact/reference.old
+.eval-fixtures
+eval-result.json
+plugins/ecmact/evals/results
