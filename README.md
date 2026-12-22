@@ -8,8 +8,15 @@ claude plugin marketplace add eternalvision/ecmact-claude
 claude plugin install ecmact@ecmact
 ```
 
-The plugin holds one skill, `ecmact`, with a copy of the reference of the library: its guides, the declarations of
-every export and the examples. The lookup server and the commands are not built yet.
+The plugin holds the skill `ecmact`, with a copy of the reference of the library (its guides, the declarations of
+every export and the examples), a server with three lookup tools, and four commands:
+
+| Command                                       | What it does                                                                      |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `/ecmact:new [name] [app\|widget] [tailwind]` | scaffolds a project with `npm create ecmact@latest ... --yes`                     |
+| `/ecmact:component [Name] [description]`      | writes a component and its test in the style of the project, then runs the checks |
+| `/ecmact:widget [tag-name] [description]`     | writes a widget with `defineWidget`; the tag name needs a hyphen                  |
+| `/ecmact:review [path]`                       | reports the findings of the rules R01 to R06 and changes no file                  |
 
 ## The copy of the reference
 

@@ -1,12 +1,12 @@
-# Handoff: US5 done (2026-12-22)
+# Handoff: US6 done (2026-12-22)
 
-State: F4 of `eternalvision/ecmact#283`. US4 (#1), US7 (#2, the MCP server) and US5 (#3, the skill `ecmact`, S7) are done. The plugin `ecmact` is 0.3.0:
+State: F4 of `eternalvision/ecmact#283`. US4 (#1), US7 (#2, the MCP server) and US5 (#3, the skill `ecmact`, S7) and US6 (#4, the commands `new`, `component`, `widget`, `review`, S8) are done. The plugin `ecmact` is 0.4.0:
 a skill with the copy of the reference (pinned at `eternalvision/ecmact@5d4ea27`, 3.1.2) and a stdio server `ecmact`
 with `search_docs`, `get_api` and `list_examples` (`plugins/ecmact/mcp/server.mjs`, committed; `npm run build` makes it,
 `npm run check:bundle` and `npm test` compare a fresh build with it). Records: `docs/records/` (the SDK, the server's
-numbers and criteria). Decisions: `docs/decisions.md` (S1 to S6).
+numbers and criteria). Decisions: `docs/decisions.md` (S1 to S8). Fixtures: `fixtures/` (`review-rules`, `widget-empty`, `no-ecmact`).
 
-Next: US6 (#4, the command skills: copy the rule table of the skill, S7), US9 (#5; E7 grades US5 AC-03). The plan is in `ecmact`,
+Next: US9 (#5; E7 grades US5 AC-03, E9 and E10 use the fixtures). The plan is in `ecmact`,
 `docs/plans/2026-12-20-claude-plugin-plan.md`.
 
 Rules a change must keep:
@@ -23,7 +23,7 @@ Open, the owner's:
 
 - A ruleset on `main` that requires `check (22)`, `check (24)` and `validate`.
 - Each push to `sync/reference`: "Approve workflows to run", then the merge (C1).
-- Not verified: a real Claude Code session that starts the server from the installed plugin; the start time on the CI
+- Not verified: the manual checks of US6 (AC-02 to AC-05 in `docs/records/commands-2026-12-22.md`), which need a model call; a real Claude Code session that starts the server from the installed plugin; the start time on the CI
   runner (the record has the one of the session machine).
 
 Models: stories on Sonnet 5.5, reviews on Opus 5.5 (the review of US7 ran on `claude-opus-5-6`).
