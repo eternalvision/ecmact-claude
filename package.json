@@ -25,7 +25,9 @@
     "typecheck": "tsc",
     "test": "vitest run --coverage",
     "sync": "node scripts/sync-reference.ts",
-    "check:reference": "node scripts/check-reference.ts"
+    "check:reference": "node scripts/check-reference.ts",
+    "build": "vite build",
+    "check:bundle": "node scripts/check-bundle.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

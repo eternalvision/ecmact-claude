@@ -24,7 +24,7 @@ Branches: `feature/<issue number>-<slug>` from `main`, one story per branch, one
 npm run lint && npm run format:check && npm run typecheck && npm test
 ```
 
-Node 22, as CI. `npm test` needs no network and makes no model call. CI also runs `npm run check:reference`, which
+Node 22, as CI. `npm test` needs no network and makes no model call; it also builds the server again and compares it with the committed bundle. CI also runs `npm run check:reference`, which
 needs the network, and `claude plugin validate --strict`.
 
 ## Conventions
