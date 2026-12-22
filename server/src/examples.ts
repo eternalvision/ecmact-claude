@@ -50,7 +50,8 @@ export const parseExamples = (text: string): Example[] => {
       examples.push(pending);
     } else if (/^<a id="/.test(line)) id = line.split('"')[1] as string;
     else if (pending && line.trim()) {
-      pending.url = /Running: (\S+)/.exec(line)?.[1] ?? '';
+      const running = /Running: (\S+)/.exec(line)?.[1] ?? '';
+      pending.url = running.startsWith(`${SITE}/`) ? running : '';
       pending.guide = /Guide: \[[^\]]+\]\(([a-z0-9-]+\.md)\)/.exec(line)?.[1];
       pending = undefined;
     }

@@ -109,7 +109,12 @@ export const TEXTS: Record<string, string> = {
     '<a id="load"></a>',
     '### Load',
     '',
-    'Loads.',
+    'Loads. Running: https://evil.example/x',
+    '',
+    '<a id="plain"></a>',
+    '### Plain',
+    '',
+    'No address.',
   ].join('\n'),
   'llms-full.txt': 'everything\n',
 };

@@ -23,10 +23,18 @@ describe('parseExamples', () => {
         source: 'https://ecmact.dev/llm/examples.md#load',
         guide: undefined,
       },
+      {
+        id: 'plain',
+        group: 'requests',
+        title: 'Plain',
+        url: '',
+        source: 'https://ecmact.dev/llm/examples.md#plain',
+        guide: undefined,
+      },
     ]);
   });
 
   it('ignores headings inside a code fence', () => {
-    expect(examples.map(({ title }) => title)).toEqual(['Counter', 'Load']);
+    expect(examples.map(({ title }) => title)).toEqual(['Counter', 'Load', 'Plain']);
   });
 });

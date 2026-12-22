@@ -1,25 +1,29 @@
-# Handoff: US4 done (2026-12-21)
+# Handoff: US7 done (2026-12-22)
 
-State: F4 of `eternalvision/ecmact#283`. US4 (#1) is done (AC-07 is enforced only once the ruleset below exists); `/ecmact:review` of AC-01 comes with US6: the marketplace, the plugin `ecmact` 0.1.0 with a small
-skill, the copy of the reference pinned at `eternalvision/ecmact@5d4ea27` (3.1.2), the sync and check scripts, CI.
-Records: `docs/records/`. Decisions: `docs/decisions.md`.
+State: F4 of `eternalvision/ecmact#283`. US4 (#1) and US7 (#2, the MCP server) are done. The plugin `ecmact` is 0.2.0:
+a skill with the copy of the reference (pinned at `eternalvision/ecmact@5d4ea27`, 3.1.2) and a stdio server `ecmact`
+with `search_docs`, `get_api` and `list_examples` (`plugins/ecmact/mcp/server.mjs`, committed; `npm run build` makes it,
+`npm run check:bundle` and `npm test` compare a fresh build with it). Records: `docs/records/` (the SDK, the server's
+numbers and criteria). Decisions: `docs/decisions.md` (S1 to S6).
 
-Next: US7 (#2, the MCP server), then US5 (#3), US6 (#4), US9 (#5). The plan is in `ecmact`,
+Next: US5 (#3, the skill `ecmact`, which names the tools of the server), US6 (#4), US9 (#5). The plan is in `ecmact`,
 `docs/plans/2026-12-20-claude-plugin-plan.md`.
 
-For US7:
+Rules a change must keep:
 
-- The project folder: `CLAUDE_PROJECT_DIR`, else the first root (`docs/records/probe-2026-12-21.md`).
-- `server/src/semver.ts` and `server/src/pin/manifest.ts` (names, ceiling, hashes) exist; reuse them.
-- `vite.config.ts` holds the tests only; the build of the bundle is added there.
-
-The sync ran on a runner and opened #9 (a test, closed unmerged). Its CI runs after "Approve workflows to run" (C1).
+- The server reads two things in a project: `node_modules/ecmact/package.json` and the files of `llm/` that the manifest
+  lists, only through `server/src/safe-read.ts` (real path inside the package, plain file, size from the open descriptor).
+- The installed reference answers only when its manifest version equals the installed version.
+- `scripts/scan-network.ts` allows five node modules and no `require`, `createRequire`, `fetch`, `WebSocket`; a change
+  of the dependencies must keep `npm test` green without widening it.
+- A change of `server/src`, `vite.config.ts`, `scripts/notices.ts` or of the dependencies needs `npm run build` and the
+  committed `plugins/ecmact/mcp/`.
 
 Open, the owner's:
 
-- A ruleset on `main` that requires `check (22)`, `check (24)` and `validate`; without it nothing blocks a merge before
-  the approval.
-- Each push to `sync/reference` (a new pull request, or a new copy in an open one): "Approve workflows to run", then
-  the merge. Whether a later push to an open one is held again is not verified.
+- A ruleset on `main` that requires `check (22)`, `check (24)` and `validate`.
+- Each push to `sync/reference`: "Approve workflows to run", then the merge (C1).
+- Not verified: a real Claude Code session that starts the server from the installed plugin; the start time on the CI
+  runner (the record has the one of the session machine).
 
-Models: stories on Sonnet 5.5, reviews on Opus 5.5.
+Models: stories on Sonnet 5.5, reviews on Opus 5.5 (the review of US7 ran on `claude-opus-5-6`).

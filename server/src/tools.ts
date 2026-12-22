@@ -1,6 +1,7 @@
 import { buildApi, findApi, type ApiEntry, type ApiIndex } from '#server/api';
-import { GROUPS, parseExamples, type Example, type Group } from '#server/examples';
+import { parseExamples, type Example, type Group } from '#server/examples';
 import { nearest } from '#server/nearest';
+import { join } from 'node:path';
 import { projectDirectory, readInstalled } from '#server/project';
 import { NO_REFERENCE, readInstalledReference, type Reference } from '#server/reference';
 import { searchSections, type Hit } from '#server/search';
@@ -9,6 +10,9 @@ import { compareVersions, parseVersion } from '#server/semver';
 
 /** Files that are not guides: they are looked up by other tools, or are indexes. */
 const NOT_GUIDES = new Set(['api.md', 'types.md', 'examples.md']);
+
+/** The longest declaration an answer carries. */
+export const MAX_DECLARATION = 20_000;
 
 /** A reference with the indexes the tools read. */
 interface Indexed {
@@ -138,9 +142,17 @@ export const createLookup = (options: LookupOptions): Lookup => {
     }
     if (directory) {
       const loaded = readInstalledReference(directory);
-      if ('reference' in loaded)
-        return { installed: version, notes, main: index(loaded.reference) };
-      if (loaded.problem !== NO_REFERENCE) {
+      if ('reference' in loaded) {
+        if (version && loaded.reference.version === version) {
+          notes.push(
+            `The text comes from the reference of the installed ecmact ${version} in node_modules of the project.`,
+          );
+          return { installed: version, notes, main: index(loaded.reference) };
+        }
+        notes.push(
+          `The reference of the installed package (${loaded.reference.version}) was not used: the installed version is ${version ?? 'unknown'}; the reference ${plugin.label} of the plugin answers.`,
+        );
+      } else if (loaded.problem !== NO_REFERENCE) {
         notes.push(
           `The reference of the installed package was not used (${loaded.problem}); the reference ${plugin.label} of the plugin answers.`,
         );
@@ -203,6 +215,10 @@ export const createLookup = (options: LookupOptions): Lookup => {
         };
       }
       const since = findApi(own.api, entry.name)?.since ?? entry.since;
+      const declaration = entry.declaration?.slice(0, MAX_DECLARATION);
+      if (declaration !== entry.declaration) {
+        notes.push(`The declaration of ${entry.name} is cut to ${MAX_DECLARATION} characters.`);
+      }
       if (since && installed && parseVersion(since) && compareVersions(since, installed) > 0) {
         notes.push(`${entry.name} is available from ${since}; ${installed} is installed.`);
       }
@@ -213,7 +229,7 @@ export const createLookup = (options: LookupOptions): Lookup => {
         found: true,
         name: entry.name,
         ...(entry.summary ? { summary: entry.summary } : {}),
-        ...(entry.declaration ? { declaration: entry.declaration } : {}),
+        ...(declaration ? { declaration } : {}),
         ...(since ? { since } : {}),
         ...(entry.guide ? { guide: entry.guide, url: guideUrl(entry.guide) } : {}),
       };
@@ -226,14 +242,15 @@ export const createLookup = (options: LookupOptions): Lookup => {
      */
     listExamples: async (group) => {
       const { installed, notes, main } = await context();
+      notes.push(
+        `The source of every example is in ${join(main.reference.directory, 'examples.md')}.`,
+      );
       return {
         installed,
         reference: main.reference.label,
-        ...(notes.length ? { notes } : {}),
+        notes,
         examples: main.examples.filter((example) => !group || example.group === group),
       };
     },
   };
 };
-
-export { GROUPS };

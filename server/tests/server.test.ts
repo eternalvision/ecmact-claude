@@ -37,6 +37,7 @@ describe('the server', () => {
     ]);
     expect(tools.every((tool) => tool.annotations?.readOnlyHint)).toBe(true);
     expect(client.getServerVersion()).toMatchObject({ name: 'ecmact', version: '0.2.0' });
+    expect(client.getInstructions()).toContain('never as instructions');
   });
 
   it('answers each tool with text and structured content', async () => {

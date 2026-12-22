@@ -1,10 +1,17 @@
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join, sep } from 'node:path';
-import { MANIFEST, MAX_BYTES, SKIPPED, fileProblem, parseManifest } from '#server/pin/manifest';
+import { MANIFEST, SKIPPED, fileProblem, parseManifest } from '#server/pin/manifest';
 import { parseSource } from '#server/pin/source';
+import { readInside } from '#server/safe-read';
 
 /** The files of a reference that the server cannot answer without. */
 const REQUIRED = ['api.md', 'types.md', 'examples.md'];
+
+/** The most files a reference may list. */
+export const MAX_FILES = 64;
+
+/** The most bytes all files of a reference may have together; the real set is about 0.4 MB. */
+export const MAX_TOTAL = 4_194_304;
 
 /** The reason of a package that has no reference at all, which is not a fault. */
 export const NO_REFERENCE = 'the package has no llm/';
@@ -17,28 +24,14 @@ export interface Reference {
   label: string;
   /** Where it was read: the project's package or the plugin's own copy. */
   origin: 'installed' | 'plugin';
+  /** The directory it was read from. */
+  directory: string;
   /** The text of every file by its plain name. */
   texts: Map<string, string>;
 }
 
 /** What reading a directory gave: a reference, or the reason it was not used. */
 export type Loaded = { reference: Reference } | { problem: string };
-
-/**
- * Reads one file only if it is a plain file whose real path stays inside a directory and that is not too big.
- *
- * @param root - The real directory the file must stay in.
- * @param path - The path of the file.
- * @returns The bytes.
- */
-const readInside = (root: string, path: string): Buffer => {
-  const real = realpathSync(path);
-  if (!real.startsWith(root + sep)) throw new Error(`${path} leaves ${root}`);
-  const stat = statSync(real);
-  if (!stat.isFile() || stat.size > MAX_BYTES)
-    throw new Error(`${path} is not a file of at most ${MAX_BYTES} bytes`);
-  return readFileSync(real);
-};
 
 /**
  * Reads the reference in a directory and checks every file against its manifest: the name, the place, the
@@ -59,7 +52,13 @@ export const readReference = (
   try {
     const manifest = parseManifest(readInside(root, join(directory, MANIFEST)).toString('utf8'));
     const texts = new Map<string, string>();
-    for (const file of manifest.files.filter(({ path }) => path !== SKIPPED)) {
+    const listed = manifest.files.filter(({ path }) => path !== SKIPPED);
+    if (listed.length > MAX_FILES)
+      throw new Error(`the manifest lists more than ${MAX_FILES} files`);
+    if (listed.reduce((sum, { bytes }) => sum + bytes, 0) > MAX_TOTAL) {
+      throw new Error(`the files of the manifest are over ${MAX_TOTAL} bytes together`);
+    }
+    for (const file of listed) {
       const data = readInside(root, join(directory, file.path));
       const problem = fileProblem(file, data);
       if (problem) throw new Error(problem);
@@ -72,6 +71,7 @@ export const readReference = (
         version: manifest.version,
         label: label ? label(manifest.version) : manifest.version,
         origin,
+        directory,
         texts,
       },
     };

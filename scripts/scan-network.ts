@@ -1,16 +1,24 @@
 import ts from 'typescript';
 
-/** The modules that reach the network, with or without the prefix `node:`. */
-const NETWORK = new Set(['http', 'https', 'http2', 'net', 'tls', 'dns', 'dgram', 'undici']);
+/** The only modules the bundle may import, with or without the prefix `node:`: files, paths, URLs, the process and hashes. */
+const ALLOWED = new Set(['fs', 'path', 'url', 'process', 'crypto']);
+
+/** Names that load a module in a way the scan cannot follow, or that bring the network in at run time. */
+const LOADERS = new Set(['require', '__require', 'createRequire', 'getBuiltinModule']);
+
+/** Globals that reach the network. */
+const GLOBALS = new Set(['fetch', 'WebSocket', 'EventSource']);
+
+/** Objects that hold the globals. */
+const HOLDERS = new Set(['globalThis', 'global', 'self', 'window']);
 
 /**
- * Tells whether a module specifier names a module that reaches the network.
+ * Tells whether a module specifier is outside the few modules the bundle may import.
  *
- * @param specifier - What follows `import`, `from` or `require(`.
- * @returns Whether it is one of the blocked modules.
+ * @param specifier - What follows `import` or `from`.
+ * @returns Whether it is not allowed.
  */
-const isNetwork = (specifier: string): boolean =>
-  NETWORK.has(specifier.replace(/^node:/, '').split('/')[0] as string);
+const isForbidden = (specifier: string): boolean => !ALLOWED.has(specifier.replace(/^node:/, ''));
 
 /**
  * Tells whether an identifier only names a property or a member, so it does not refer to a variable.
@@ -34,9 +42,11 @@ const isPropertyName = (node: ts.Identifier): boolean => {
 };
 
 /**
- * Finds what a bundle uses to reach the network, by its syntax tree: an `import`, `import()` or `require` of
- * `http`, `https`, `http2`, `net`, `tls`, `dns`, `dgram` or `undici`, and the global `fetch`. A property
- * named `fetch` and a variable of that name that the bundle declares do not count.
+ * Finds what a bundle uses to reach the network, by its syntax tree. The bundle may import only `fs`, `path`,
+ * `url`, `process` and `crypto`; it may not use `require`, `createRequire` or `getBuiltinModule`, which load
+ * what the scan cannot follow; and it may not use the globals `fetch`, `WebSocket` and `EventSource`, also
+ * through `globalThis`, `global`, `self` or `window`. A property or a variable of that name that the bundle
+ * declares itself does not count.
  *
  * @param source - The text of the bundle.
  * @returns One line per use, with its line number; empty when there is none.
@@ -80,33 +90,53 @@ export const networkUses = (source: string): string[] => {
       (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
       node.moduleSpecifier &&
       ts.isStringLiteral(node.moduleSpecifier) &&
-      isNetwork(node.moduleSpecifier.text)
+      isForbidden(node.moduleSpecifier.text)
     ) {
       report(node, `imports ${node.moduleSpecifier.text}`);
     }
-    if (
-      ts.isCallExpression(node) &&
-      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-        (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
-    ) {
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
       const [argument] = node.arguments;
       if (!argument || !ts.isStringLiteralLike(argument))
-        report(node, 'loads a module by a computed name');
-      else if (isNetwork(argument.text)) report(node, `loads ${argument.text}`);
+        report(node, 'imports a module by a computed name');
+      else if (isForbidden(argument.text)) report(node, `imports ${argument.text}`);
     }
-    if (ts.isIdentifier(node) && node.text === 'fetch' && !isPropertyName(node)) {
+    if (ts.isIdentifier(node) && LOADERS.has(node.text)) report(node, `uses ${node.text}`);
+    if (ts.isIdentifier(node) && GLOBALS.has(node.text) && !isPropertyName(node)) {
       const symbol = ts.isShorthandPropertyAssignment(node.parent)
         ? checker.getShorthandAssignmentValueSymbol(node.parent)
         : checker.getSymbolAtLocation(node);
-      if (!symbol?.declarations?.length) report(node, 'uses the global fetch');
+      if (!symbol?.declarations?.length) report(node, `uses the global ${node.text}`);
     }
     if (
       ts.isPropertyAccessExpression(node) &&
-      node.name.text === 'fetch' &&
       ts.isIdentifier(node.expression) &&
-      node.expression.text === 'globalThis'
+      HOLDERS.has(node.expression.text) &&
+      GLOBALS.has(node.name.text)
     ) {
-      report(node, 'uses globalThis.fetch');
+      report(node, `uses ${node.expression.text}.${node.name.text}`);
+    }
+    if (
+      ts.isElementAccessExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      HOLDERS.has(node.expression.text) &&
+      ts.isStringLiteralLike(node.argumentExpression) &&
+      GLOBALS.has(node.argumentExpression.text)
+    ) {
+      report(node, `uses ${node.expression.text}['${node.argumentExpression.text}']`);
+    }
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isObjectBindingPattern(node.name) &&
+      node.initializer &&
+      ts.isIdentifier(node.initializer) &&
+      HOLDERS.has(node.initializer.text)
+    ) {
+      for (const element of node.name.elements) {
+        const taken = element.propertyName ?? element.name;
+        if (ts.isIdentifier(taken) && GLOBALS.has(taken.text)) {
+          report(element, `takes ${taken.text} from ${node.initializer.text}`);
+        }
+      }
     }
     ts.forEachChild(node, visit);
   };

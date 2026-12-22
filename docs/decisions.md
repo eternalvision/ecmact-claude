@@ -37,7 +37,7 @@ the history. The GitHub API was set aside after a first run of the sync: without
 
 ## S1 (2026-12-22) What the answers of the server add to the shape of 7.3
 
-Each answer may carry `notes`, a list of sentences: why the plugin copy answered, that an export is available only from
+Each answer may carry `notes`, a list of sentences, and an example has the field `guide`. The notes say why the plugin copy answered, that an export is available only from
 a later version, that ECMact has no hooks. Everything else is the shape of 7.3 as written. A reader that ignores `notes`
 loses the explanation, not the data. The same object is the text of the answer and its structured content.
 
@@ -65,3 +65,19 @@ one (C4). Announcing a version stays the owner's word (PL24).
 `server.mjs` is 958 kB readable code, so a reviewer of a pull request and the scan of its syntax tree see what runs. A
 build on Node 22 and on Node 24 gives the same bytes. The notices list the eight packages inside it (the SDK, zod, ajv
 and the packages ajv needs).
+
+## S6 (2026-12-22) What the review of US7 changed
+
+The review found that `package.json` of the project was read without the checks of PL18, and the fixes follow it:
+
+- One reader, `safe-read.ts`, for `package.json` and the reference: real path inside the package, opened without
+  blocking, type and size from the descriptor, so a link to `/dev/zero` or a pipe cannot hang the server.
+- The reference of the package answers only when its manifest version equals the installed version, so `reference` is
+  always the version of the installed one or the plugin's label, and a note says when a reference was not used.
+- An answer from the project's package says so in a note; the server's `instructions` call quoted text data, not
+  instructions; example addresses must be under `https://ecmact.dev/`; a declaration is cut at 20 000 characters; a
+  version over 64 characters is unknown; a manifest lists at most 64 files and 4 MiB together.
+- PL21: `list_examples` always carries a note with the path of the `examples.md` that answered. An example also has the
+  field `guide` beside the fields of 7.3 (S1 covers `notes` and `guide`).
+- The scan of the bundle allows five modules (`fs`, `path`, `url`, `process`, `crypto`) instead of blocking a list, and
+  also reports `createRequire`, `require`, `getBuiltinModule`, `WebSocket`, `EventSource` and `fetch` through `globalThis`.

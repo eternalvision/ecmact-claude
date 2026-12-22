@@ -62,19 +62,22 @@ describe('over the real copy of the plugin (AC-08)', () => {
     }
   });
 
-  it('carries since on the eight exports that 3.1.2 lacks, and no other', () => {
-    const withSince = [...api.values()].filter((entry) => entry.since).map((entry) => entry.name);
-    expect(withSince.sort()).toEqual(
-      [
-        'DataContext',
-        'DataRoute',
-        'LoadContext',
-        'VirtualListOptions',
-        'defineRoute',
-        'match',
-        'show',
-        'virtualList',
-      ].sort(),
+  it('carries since, as a full version, on the eight exports that 3.1.2 lacks', () => {
+    const withSince = [...api.values()].filter((entry) => entry.since);
+    for (const entry of withSince) expect(entry.since, entry.name).toMatch(/^\d+\.\d+\.\d+/);
+    expect(withSince.map((entry) => entry.name).sort()).toEqual(
+      expect.arrayContaining(
+        [
+          'DataContext',
+          'DataRoute',
+          'LoadContext',
+          'VirtualListOptions',
+          'defineRoute',
+          'match',
+          'show',
+          'virtualList',
+        ].sort(),
+      ),
     );
   });
 

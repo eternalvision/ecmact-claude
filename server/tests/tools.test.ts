@@ -1,10 +1,14 @@
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { TEXTS, makePlugin, makeProject } from '#server-tests/fixture';
+import { TEXTS, makePlugin, makeProject, writeReference } from '#server-tests/fixture';
 import { readPluginReference } from '#server/reference';
-import { createLookup, type Lookup } from '#server/tools';
+import { MAX_DECLARATION, createLookup, type Lookup } from '#server/tools';
 import { describe, expect, it } from 'vitest';
 
-const plugin = readPluginReference(makePlugin());
+const plugin = readPluginReference(
+  makePlugin(`github:eternalvision/ecmact#0123456789abcdef0123456789abcdef01234567`),
+);
+const LABEL = plugin.label;
 
 /**
  * Makes the lookups for a project directory.
@@ -21,7 +25,7 @@ describe('get_api', () => {
     const answer = await lookup(project).getApi('signal');
     expect(answer).toMatchObject({
       installed: '3.1.2',
-      reference: '3.1.2',
+      reference: LABEL,
       found: true,
       name: 'signal',
       guide: 'signals.md',
@@ -61,10 +65,15 @@ describe('get_api', () => {
     expect(answer.guide).toBeUndefined();
   });
 
+  it('suggests names with no note when 3.1.2 is installed and the name is unknown', async () => {
+    const { project } = makeProject('3.1.2');
+    expect((await lookup(project).getApi('sigl')).notes).toBeUndefined();
+  });
+
   it('answers from the plugin copy and says the version is unknown without a project (AC-04)', async () => {
     for (const project of [undefined, makeProject(null).project]) {
       const answer = await lookup(project).getApi('signal');
-      expect(answer).toMatchObject({ installed: null, reference: '3.1.2', found: true });
+      expect(answer).toMatchObject({ installed: null, reference: LABEL, found: true });
       expect(answer.notes?.[0]).toContain('unknown');
     }
   });
@@ -93,6 +102,31 @@ describe('get_api', () => {
     expect(answer.since).toBe('3.2.0');
     expect(answer.declaration).not.toContain('@since');
     expect(answer.reference).toBe('3.1.2');
+    expect(answer.notes?.[0]).toContain('comes from the reference of the installed ecmact 3.1.2');
+  });
+
+  it('names the plugin reference when an export only the plugin has answers, and the installed one for its own', async () => {
+    const texts = {
+      ...TEXTS,
+      'api.md': `${TEXTS['api.md']}\n\n| Export | What it is | Read |\n| --- | --- | --- |\n| \`extra\` | Only here. | [docs](signals.md) |\n`,
+      'types.md': `${TEXTS['types.md']}\n\n### \`extra\`\n\n\`\`\`ts\ndeclare const extra: 1;\n\`\`\`\n`,
+    };
+    const { project } = makeProject('3.1.2', texts);
+    expect(await lookup(project).getApi('extra')).toMatchObject({
+      found: true,
+      reference: '3.1.2',
+    });
+    expect(await lookup(project).getApi('show')).toMatchObject({ reference: '3.1.2' });
+    const fallback = makeProject('3.1.2', { ...TEXTS, 'types.md': '# T\n', 'api.md': '# A\n' });
+    expect(await lookup(fallback.project).getApi('signal')).toMatchObject({ reference: LABEL });
+  });
+
+  it('cuts a declaration that is too long and says so', async () => {
+    const long = `### \`signal\`\n\n\`\`\`ts\n${'x'.repeat(30_000)}\n\`\`\`\n`;
+    const { project } = makeProject('3.1.2', { ...TEXTS, 'types.md': `# Types\n\n${long}` });
+    const answer = await lookup(project).getApi('signal');
+    expect(answer.declaration).toHaveLength(MAX_DECLARATION);
+    expect(answer.notes?.join(' ')).toContain('cut to 20000 characters');
   });
 
   it('answers from the plugin for an export the installed reference lacks, and says so', async () => {
@@ -109,20 +143,44 @@ describe('get_api', () => {
 describe('where the reference comes from', () => {
   it('says nothing of a package that has no reference, as 3.1.2 has none', async () => {
     const { project } = makeProject('3.1.2');
-    const answer = await lookup(project).listExamples();
-    expect(answer).toMatchObject({ installed: '3.1.2', reference: '3.1.2' });
+    const answer = await lookup(project).searchDocs('signal');
+    expect(answer).toMatchObject({ installed: '3.1.2', reference: LABEL });
     expect(answer.notes).toBeUndefined();
+  });
+
+  it('does not use a reference of another version than the installed one', async () => {
+    const other = makeProject('3.1.2');
+    writeReference(join(other.packageDirectory, 'llm'), TEXTS, '9.9.9');
+    const answer = await lookup(other.project).getApi('signal');
+    expect(answer).toMatchObject({ installed: '3.1.2', reference: LABEL });
+    expect(answer.notes?.[0]).toContain('(9.9.9) was not used: the installed version is 3.1.2');
+  });
+
+  it('does not use a reference when the installed version cannot be read, and says what answers', async () => {
+    const { project, packageDirectory } = makeProject('latest', TEXTS);
+    writeFileSync(join(packageDirectory, 'package.json'), JSON.stringify({ version: 'latest' }));
+    const answer = await lookup(project).getApi('signal');
+    expect(answer).toMatchObject({ installed: null, reference: LABEL });
+    expect(answer.notes?.join(' ')).toContain('is unknown');
+    expect(answer.notes?.join(' ')).toContain(`the reference ${LABEL} of the plugin answers`);
+  });
+
+  it('names the file that has the source of the examples, for both origins', async () => {
+    const own = await lookup().listExamples();
+    expect(own.notes?.join(' ')).toContain(join('skills', 'ecmact', 'reference', 'examples.md'));
+    const { project, packageDirectory } = makeProject('3.1.2', TEXTS);
+    const installed = await lookup(project).listExamples();
+    expect(installed.notes?.join(' ')).toContain(join(packageDirectory, 'llm', 'examples.md'));
   });
 
   it('names a package whose reference is refused and falls back to the plugin copy', async () => {
     const { project, packageDirectory } = makeProject('3.1.2', TEXTS);
-    const { writeFileSync } = await import('node:fs');
     writeFileSync(join(packageDirectory, 'llm', 'signals.md'), 'tampered');
     const answer = await lookup(project).searchDocs('signal');
     expect(answer.notes?.[0]).toContain(
       'The reference of the installed package was not used (signals.md',
     );
-    expect(answer.reference).toBe('3.1.2');
+    expect(answer.reference).toBe(LABEL);
     expect(answer.results[0]?.guide).toBe('signals.md');
   });
 
@@ -139,7 +197,8 @@ describe('where the reference comes from', () => {
     const { project } = makeProject('3.1.2', texts);
     const answer = await lookup(project).searchDocs('only');
     expect(answer.results[0]).toMatchObject({ anchor: 'own' });
-    expect(answer.notes).toBeUndefined();
+    expect(answer.reference).toBe('3.1.2');
+    expect(answer.notes?.[0]).toContain('comes from the reference of the installed ecmact 3.1.2');
   });
 });
 
@@ -160,7 +219,7 @@ describe('search_docs and list_examples', () => {
 
   it('lists the examples of a group, or all (AC-05)', async () => {
     const some = await lookup().listExamples('requests');
-    expect(some.examples.map(({ id }) => id)).toEqual(['load']);
-    expect((await lookup().listExamples()).examples).toHaveLength(2);
+    expect(some.examples.map(({ id }) => id)).toEqual(['load', 'plain']);
+    expect((await lookup().listExamples()).examples).toHaveLength(3);
   });
 });

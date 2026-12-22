@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -91,7 +92,7 @@ describe('readInstalledReference', () => {
     ]);
     expect(readInstalledReference(real.packageDirectory)).toHaveProperty(
       'problem',
-      expect.stringContaining('at most 1048576 bytes'),
+      expect.stringContaining('is not a file of at most 1048576 bytes'),
     );
   });
 
@@ -120,6 +121,57 @@ describe('readInstalledReference', () => {
     symlinkSync(outside, inside);
     expect(readInstalledReference(packageDirectory)).toEqual({
       problem: `${inside} leaves ${packageDirectory}`,
+    });
+  });
+
+  it('refuses a listed file that is a link into a sibling directory of the package', () => {
+    const { project, packageDirectory } = makeProject('3.1.2', TEXTS);
+    const sibling = join(project, 'node_modules', 'ecmact-evil');
+    mkdirSync(sibling);
+    writeFileSync(join(sibling, 'signals.md'), TEXTS['signals.md'] ?? '');
+    const inside = join(packageDirectory, 'llm', 'signals.md');
+    rmSync(inside);
+    symlinkSync(join(sibling, 'signals.md'), inside);
+    expect(readInstalledReference(packageDirectory)).toHaveProperty('problem');
+  });
+
+  it('refuses an llm/ that is a link into a sibling directory of the package', () => {
+    const { project, packageDirectory } = makeProject('3.1.2');
+    const sibling = join(project, 'node_modules', 'ecmact-evil');
+    writeReference(join(sibling, 'llm'));
+    symlinkSync(join(sibling, 'llm'), join(packageDirectory, 'llm'));
+    expect(readInstalledReference(packageDirectory)).toEqual({
+      problem: 'llm/ leaves the package',
+    });
+  });
+
+  it('refuses a listed file that is a pipe', () => {
+    const { packageDirectory } = makeProject('3.1.2', TEXTS);
+    const inside = join(packageDirectory, 'llm', 'signals.md');
+    rmSync(inside);
+    execFileSync('mkfifo', [inside]);
+    expect(readInstalledReference(packageDirectory)).toHaveProperty(
+      'problem',
+      expect.stringContaining('is not a file'),
+    );
+  });
+
+  it('refuses a manifest that lists too many files, or files of too much together', () => {
+    const many = makeProject('3.1.2');
+    withManifest(join(many.packageDirectory, 'llm'), [
+      ...required,
+      ...Array.from({ length: 65 }, (_, i) => ({ path: `f${i}.md`, data: 'x' })),
+    ]);
+    expect(readInstalledReference(many.packageDirectory)).toEqual({
+      problem: 'the manifest lists more than 64 files',
+    });
+    const big = makeProject('3.1.2');
+    withManifest(join(big.packageDirectory, 'llm'), [
+      ...required,
+      ...Array.from({ length: 5 }, (_, i) => ({ path: `f${i}.md`, data: 'x', bytes: 1_000_000 })),
+    ]);
+    expect(readInstalledReference(big.packageDirectory)).toEqual({
+      problem: 'the files of the manifest are over 4194304 bytes together',
     });
   });
 

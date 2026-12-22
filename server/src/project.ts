@@ -1,7 +1,7 @@
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAX_BYTES } from '#server/pin/manifest';
+import { readInside } from '#server/safe-read';
 import { parseVersion } from '#server/semver';
 
 /** What the server knows about the ecmact of the project. */
@@ -27,12 +27,16 @@ export const projectDirectory = async (
   const fromEnv = env['CLAUDE_PROJECT_DIR'];
   if (fromEnv && isAbsolute(fromEnv)) return fromEnv;
   const first = (await roots().catch(() => [])).find((root) => root.startsWith('file:'));
-  return first ? fileURLToPath(first) : null;
+  try {
+    return first ? fileURLToPath(first) : null;
+  } catch {
+    return null;
+  }
 };
 
 /**
- * Reads the installed `ecmact`: its real directory and the version of its `package.json`. Nothing else of
- * the project is read here.
+ * Reads the installed `ecmact`: its real directory and the version of its `package.json`, which must be a
+ * plain file inside that directory. Nothing else of the project is read here.
  *
  * @param project - The directory of the project, or `null`.
  * @returns The version and the directory, `null` where unknown.
@@ -41,13 +45,14 @@ export const readInstalled = (project: string | null): Installed => {
   if (!project) return { version: null, directory: null };
   try {
     const directory = realpathSync(join(project, 'node_modules', 'ecmact'));
-    const file = join(directory, 'package.json');
-    if (statSync(file).size > MAX_BYTES) return { version: null, directory };
-    const { version } = JSON.parse(readFileSync(file, 'utf8')) as { version?: unknown };
-    return {
-      version: typeof version === 'string' && parseVersion(version) ? version : null,
-      directory,
-    };
+    try {
+      const text = readInside(directory, join(directory, 'package.json')).toString('utf8');
+      const { version } = JSON.parse(text) as { version?: unknown };
+      const known = typeof version === 'string' && version.length <= 64 && parseVersion(version);
+      return { version: known ? (version as string) : null, directory };
+    } catch {
+      return { version: null, directory };
+    }
   } catch {
     return { version: null, directory: null };
   }

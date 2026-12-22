@@ -68,10 +68,17 @@ const parseTables = (text: string): ApiEntry[] => {
  */
 const parseDeclarations = (text: string): Map<string, { declaration: string; since?: string }> => {
   const found = new Map<string, { declaration: string; since?: string }>();
-  for (const [, name = '', declaration = ''] of text.matchAll(
-    /^### `([^`]+)`\n\n```ts\n([\s\S]*?)\n```$/gm,
-  )) {
-    found.set(name, { declaration, since: /@since (\d+\.\d+\.\d+\S*)/.exec(declaration)?.[1] });
+  let name = '';
+  let block: string[] | null = null;
+  for (const line of text.split('\n')) {
+    if (block) {
+      if (line === '```') {
+        const declaration = block.join('\n');
+        found.set(name, { declaration, since: /@since (\d+\.\d+\.\d+\S*)/.exec(declaration)?.[1] });
+        block = null;
+      } else block.push(line);
+    } else if (line === '```ts' && name) block = [];
+    else name = /^### `([^`]+)`$/.exec(line)?.[1] ?? (line.trim() ? '' : name);
   }
   return found;
 };
