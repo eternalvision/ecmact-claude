@@ -113,3 +113,19 @@ US6 adds `new`, `component`, `widget` and `review`, which installed users should
   `fixtures/review-rules.expected.json`, outside the project that the model reads.
 - `fixtures/` is outside lint, format and the typecheck: it holds code that breaks the rules on purpose. R05 is judged
   against the version in `package.json` (3.1.2), because the fixture has no `node_modules`.
+
+## S9 (2026-12-22) The eval suite: where it lives and how it is graded
+
+Answers are in `docs/records/eval-setup-2026-12-22.md`. The decisions:
+
+- The cases live in `plugins/ecmact/evals/`, because `claude plugin eval` finds `evals/` only inside a plugin. They ship
+  with the installed plugin; the version stays 0.4.0 (no behaviour changes).
+- A fixture is built once by `npm run fixtures` (pinned `create-ecmact` 0.5.1, `ecmact` 3.1.2) into `.eval-fixtures/`
+  and copied into each workspace by `scaffold.sh`. A missing fixture exits 1, which the tool reports as a failed
+  scaffold: an error of the fixture, not a failure of the plugin (AC-03).
+- "Check green" cannot be graded (no exit-code grader). `tool_used` proves the run asked for `npm run check`;
+  `npm run recheck` re-runs it in the sandboxes of `--keep-temp`. A case whose check cannot be re-run is "not verified".
+- E7 uses `regex` for the word `3.2` in the answer, not `llm`: E02 puts deterministic graders first. E3 follows PL27.
+- `npm run eval` has no default ceiling and refuses to start without `--max-cost-usd`. The model, the runs and the arms
+  are constants in `scripts/eval-args.ts`. The real MCP server is off unless `--real-server`: it runs outside the
+  sandbox of shell tools. Recommendation: use it for the baseline, since the shipped plugin has it.

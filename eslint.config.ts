@@ -9,6 +9,7 @@ export default defineConfig([
     '**/coverage',
     'plugins/ecmact/mcp',
     'fixtures',
+    '.eval-fixtures',
     'plugins/ecmact/skills/ecmact/reference',
   ]),
   js.configs.recommended,

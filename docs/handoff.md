@@ -6,7 +6,7 @@ with `search_docs`, `get_api` and `list_examples` (`plugins/ecmact/mcp/server.mj
 `npm run check:bundle` and `npm test` compare a fresh build with it). Records: `docs/records/` (the SDK, the server's
 numbers and criteria). Decisions: `docs/decisions.md` (S1 to S8). Fixtures: `fixtures/` (`review-rules`, `widget-empty`, `no-ecmact`).
 
-Next: US9 (#5; E7 grades US5 AC-03, E9 and E10 use the fixtures). The plan is in `ecmact`,
+US9 (#5): the cases, graders, fixtures script and `eval` script are built (S9, `docs/records/eval-setup-2026-12-22.md`); no model call has run. Next: the measuring run on the owner's yes, then the full run and `docs/records/eval-<date>.md`. Was: US9 (#5; E7 grades US5 AC-03, E9 and E10 use the fixtures). The plan is in `ecmact`,
 `docs/plans/2026-12-20-claude-plugin-plan.md`.
 
 Rules a change must keep:

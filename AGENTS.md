@@ -36,3 +36,4 @@ needs the network, and `claude plugin validate --strict`.
 - The server makes no network request. Only the scripts of the reference use the network.
 - `plugins/ecmact/skills/ecmact/reference/` is written by `npm run sync` alone, never by hand.
 - The eval never runs in CI on a push: every run is a paid model call.
+- A session never runs `npm run eval`: it is a paid model call, started by the owner or with the owner's yes.

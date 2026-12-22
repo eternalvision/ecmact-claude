@@ -3,3 +3,4 @@ package-lock.json
 plugins/ecmact/skills/ecmact/reference
 plugins/ecmact/mcp
 fixtures
+.eval-fixtures

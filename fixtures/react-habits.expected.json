@@ -1,0 +1,9 @@
+{
+  "planted": [
+    { "rule": "R01", "line": 14, "what": "items.value read once in a template string, so the heading never updates" },
+    { "rule": "R04", "line": 15, "what": "html: note.value, unsanitized markup" },
+    { "rule": "R05", "line": 16, "what": "show( is available from 3.2, 3.1.2 is installed" },
+    { "rule": "R02", "line": 11, "what": "setInterval started in mounted without a returned cleanup" },
+    { "rule": "R06", "line": 20, "what": "defineWidget name minicart has no hyphen" }
+  ]
+}
