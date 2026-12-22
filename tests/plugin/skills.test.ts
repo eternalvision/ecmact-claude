@@ -29,8 +29,42 @@ const HEADINGS = [
   '## Look it up',
   '## Map of the reference',
 ];
-/** The tools of the server of US7 (S03). */
-const TOOLS = ['search_docs', 'get_api', 'list_examples'];
+/** The words each part of S02 and S03 must hold, so that a hollowed section fails. */
+const SECTION_TERMS: Record<string, string[]> = {
+  '## The installed version': ['@since', '3.0', 'get_api', 'node_modules/ecmact/package.json'],
+  '## How ECMact thinks': [
+    'tags.',
+    'em.',
+    'each(',
+    'shadow: false',
+    'createStore',
+    'createHttp',
+    'createRouter',
+    'defineWidget',
+    'forms.md',
+  ],
+  '## No compiler': ['JSX', 'signals'],
+};
+/** The tools of the server of US7 (S03), read from its source so that a renamed tool fails here. */
+const TOOLS = [
+  ...readFileSync(join(root, 'server', 'src', 'server.ts'), 'utf8').matchAll(
+    /registerTool\(\s*'([a-z_]+)'/g,
+  ),
+].map((match) => match[1] ?? '');
+
+/**
+ * The text of one part of a skill body, from its heading to the next one.
+ * @param body The body of the skill.
+ * @param heading The heading line, with its hashes.
+ * @returns The text of the part, or an empty string.
+ */
+const part = (body: string, heading: string): string => {
+  const start = body.indexOf(`\n${heading}\n`);
+  if (start < 0) return '';
+  const rest = body.slice(start + heading.length + 2);
+  const end = rest.search(/\n## /);
+  return end < 0 ? rest : rest.slice(0, end);
+};
 
 /** The frontmatter fields of a skill, and its body. */
 interface Skill {
@@ -91,16 +125,28 @@ const skillProblems = (text: string, guides: Set<string>): string[] => {
       `description and when_to_use have ${length} characters, more than ${MAX_LISTING}`,
     );
   for (const trigger of TRIGGERS) {
-    if (!listing(skill).includes(trigger))
+    const word = trigger.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!new RegExp(`(^|[\\s,(])${word}`).test(listing(skill)))
       problems.push(`the listing does not name the trigger ${trigger}`);
   }
-  const links = [...skill.body.matchAll(/\]\(reference\/([^)#]+)\)/g)].map((link) => link[1] ?? '');
-  for (const link of new Set(links)) {
+  for (const [key, value] of skill.fields) {
+    if (/: |\s#/.test(value) && !/^["']/.test(value))
+      problems.push(`the value of ${key} is not valid YAML: quote it`);
+  }
+  const names = [...skill.body.matchAll(/reference\/([\w.-]+\.(?:md|txt|json))/g)].map(
+    (name) => name[1] ?? '',
+  );
+  for (const link of new Set(names)) {
     if (!guides.has(link)) problems.push(`it names ${link}, which the reference does not hold`);
   }
   for (const heading of HEADINGS) {
     if (!skill.body.includes(`\n${heading}\n`))
       problems.push(`the heading "${heading}" is missing`);
+  }
+  for (const [heading, terms] of Object.entries(SECTION_TERMS)) {
+    const text = part(skill.body, heading);
+    for (const term of terms)
+      if (!text.includes(term)) problems.push(`"${heading}" does not hold ${term}`);
   }
   for (const [rule, files] of Object.entries(RULES)) {
     const row = skill.body.split('\n').find((line) => line.startsWith(`| ${rule} `));
@@ -114,7 +160,11 @@ const skillProblems = (text: string, guides: Set<string>): string[] => {
   }
   if (!skill.body.includes('node_modules/ecmact/package.json'))
     problems.push('the installed version file is not named');
-  if (/^@\S+/m.test(skill.body) || /!`/.test(skill.body))
+  if (
+    /(^|\s)@[\w.-]*[/.][\w./-]*/m.test(skill.body) ||
+    /(^|\s)!`/m.test(skill.body) ||
+    /^\s*```!/m.test(skill.body)
+  )
     problems.push('it loads a file or runs a command instead of linking');
   return problems;
 };
@@ -129,7 +179,7 @@ const guideNames = (): Set<string> => new Set(readdirSync(join(skillDir, 'refere
  * @returns The file text.
  */
 const made = ({
-  description = "ECMact: dependencies, from 'ecmact', em., tags., defineWidget",
+  description = "ECMact, dependencies, from 'ecmact', em., tags., defineWidget",
   extra = '',
 } = {}): string => {
   const rules = Object.entries(RULES)
@@ -146,7 +196,12 @@ const made = ({
     '',
     '# ECMact',
     '',
-    ...HEADINGS.flatMap((heading) => [heading, '', 'text', '']),
+    ...HEADINGS.flatMap((heading) => [
+      heading,
+      '',
+      SECTION_TERMS[heading]?.join(' ') ?? 'text',
+      '',
+    ]),
     rules,
     '',
     'tools: `search_docs` `get_api` `list_examples` and node_modules/ecmact/package.json',
@@ -189,12 +244,57 @@ describe('the checks of the skill', () => {
     expect(skillProblems(text, guides)[0]).toMatch(/have 1[5-9]\d\d characters/);
   });
 
-  it('fail a file of 301 lines, with the count', () => {
-    const text = made({ extra: 'line\n'.repeat(300) });
-    expect(skillProblems(text, guides)).toEqual([
-      expect.stringMatching(/^SKILL\.md has \d+ lines, more than 300$/),
+  it('fail a file of 301 lines, with the count, and pass one of 300', () => {
+    const pad = (lines: number): string => {
+      const base = made();
+      const have = parseSkill(base).lines;
+      return made({ extra: 'line\n'.repeat(lines - have) });
+    };
+    expect(parseSkill(pad(301)).lines).toBe(301);
+    expect(skillProblems(pad(301), guides)).toEqual(['SKILL.md has 301 lines, more than 300']);
+    expect(skillProblems(pad(300), guides)).toEqual([]);
+  });
+
+  it('pass a listing of exactly 1536 characters', () => {
+    const description = `ECMact, dependencies, from 'ecmact', em., tags., defineWidget ${'x'.repeat(1536)}`;
+    expect(skillProblems(made({ description: description.slice(0, 1536) }), guides)).toEqual([]);
+  });
+
+  it('fail a name with an anchor, in backticks or loaded in the middle of a line', () => {
+    for (const extra of [
+      '[x](reference/nothing.md#part)',
+      '`reference/nothing.md`',
+      'See @reference/types.md here',
+      '```!\nls\n```',
+      'run !`ls`',
+    ]) {
+      expect(skillProblems(made({ extra }), guides), extra).not.toEqual([]);
+    }
+  });
+
+  it('fail a hollow part and a trigger that only ends with the word', () => {
+    const hollow = made().replace('JSX signals', 'text');
+    expect(skillProblems(hollow, guides)).toEqual([
+      '"## No compiler" does not hold JSX',
+      '"## No compiler" does not hold signals',
     ]);
-    expect(parseSkill(made({ extra: 'line\n'.repeat(300) })).lines).toBeGreaterThan(300);
+    expect(
+      skillProblems(
+        made({ description: "ECMact, dependencies, from 'ecmact', them., tags., defineWidget" }),
+        guides,
+      ),
+    ).toEqual(['the listing does not name the trigger em.']);
+  });
+
+  it('fail a value that is not valid YAML', () => {
+    expect(
+      skillProblems(
+        made({
+          description: "Guide: ECMact, dependencies, from 'ecmact', em., tags., defineWidget",
+        }),
+        guides,
+      ),
+    ).toEqual(['the value of description is not valid YAML: quote it']);
   });
 
   it('fail a missing trigger, rule, tool, heading and a loaded file', () => {
@@ -240,12 +340,17 @@ describe('the skill ecmact', () => {
   });
 
   it('puts every guide of the reference into its map', () => {
+    const map = part(skill.body, '## Map of the reference');
     const guides = [...guideNames()].filter((name) => name.endsWith('.md'));
-    const missing = guides.filter((name) => !text.includes(`](reference/${name})`));
+    const missing = guides.filter((name) => !map.includes(`](reference/${name})`));
     expect(missing).toEqual([]);
   });
 
-  it('names the same server as the plugin declares', () => {
+  it('names the three tools of the server', () => {
+    expect(TOOLS).toEqual(['search_docs', 'get_api', 'list_examples']);
+  });
+
+  it('is served by the one server that the plugin declares', () => {
     const config = JSON.parse(readFileSync(join(root, 'plugins', 'ecmact', '.mcp.json'), 'utf8'));
     expect(Object.keys(config.mcpServers)).toEqual(['ecmact']);
     expect(existsSync(join(root, 'plugins', 'ecmact', 'mcp', 'server.mjs'))).toBe(true);

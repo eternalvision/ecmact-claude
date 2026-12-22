@@ -81,3 +81,16 @@ The review found that `package.json` of the project was read without the checks 
   field `guide` beside the fields of 7.3 (S1 covers `notes` and `guide`).
 - The scan of the bundle allows five modules (`fs`, `path`, `url`, `process`, `crypto`) instead of blocking a list, and
   also reports `createRequire`, `require`, `getBuiltinModule`, `WebSocket`, `EventSource` and `fetch` through `globalThis`.
+
+## S7 (2026-12-22) The plugin is 0.3.0; the skill says only what a guide says
+
+US5 rewrites the skill, which installed users should receive, so the plugin goes to 0.3.0 (C4, S4). The announced version
+stays the owner's word (PL24). The review of US5 changed three things against the first text, all kept:
+
+- R06 reads "a `defineWidget` name without a hyphen, or a one-word `em` name while `prefix` is `''`; or a widget
+  attribute not listed in `attributes`". Q4 wrote "a component or widget name without a hyphen and without the prefix",
+  which would flag `em.Card`, correct under the default prefix (`components.md`, "Names"). Q4 stays as approved; US6
+  copies this wording.
+- The skill sends Claude to `reference/<guide>` at the anchor that `search_docs` returns, not to its web address.
+- The checks of `skills.test.ts` read the tool names from `server/src/server.ts`, check each part of S02 and S03 for its
+  key words, and catch a file name with an anchor, in backticks or loaded with `@`, `!` or a fenced `!` block.

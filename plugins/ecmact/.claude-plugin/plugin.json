@@ -1,6 +1,6 @@
 {
   "name": "ecmact",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Teaches Claude the ECMact library: its guides, types and examples",
   "author": {
     "name": "Alexandr Priadchenko",

@@ -12,7 +12,8 @@ the reference; each part names the guide that backs it.
 
 ## The installed version
 
-The reference describes the version named in [manifest.json](reference/manifest.json). A project may run an older one.
+The reference describes the version named in [manifest.json](reference/manifest.json). A project may run an older one, and the reference can hold exports of a later version, each marked `@since`: check
+even when the two versions are equal.
 Before you use an export whose declaration in [types.md](reference/types.md) has an `@since` tag later than 3.0, or
 whose summary in [api.md](reference/api.md) says it is available from a later version:
 
@@ -41,7 +42,7 @@ Within 3.x nothing documented is removed and nothing changes its behaviour ([get
   ([components.md](reference/components.md)).
 - **Styles live with the component.** The `css` prop is the stylesheet of its shadow root. With `shadow: false` the
   component renders into the light DOM and global CSS, such as Tailwind, styles it; that is not a mistake
-  ([styling.md](reference/styling.md), [styled.md](reference/styled.md)).
+  ([styling.md](reference/styling.md)).
 - **Lifecycle.** `mounted` and `unmounted` are props of a component. An `effect` or a resource created in `mounted`
   stops by itself; only timers, observers and listeners on `window` need the cleanup that `mounted` returns
   ([lifecycle.md](reference/lifecycle.md)).
@@ -57,23 +58,23 @@ Within 3.x nothing documented is removed and nothing changes its behaviour ([get
 
 ECMact needs no compiler: the code as written is the code that runs ([comparison.md](reference/comparison.md)). It has
 no virtual DOM and no template language ([getting-started.md](reference/getting-started.md)). Write elements as
-function calls and keep state in signals; do not write JSX, and do not bring state hooks from other libraries.
-The guide [comparison.md](reference/comparison.md) says how ECMact differs from React and other libraries; open it
-before you port a pattern from one of them.
+function calls and keep state in signals: JSX does not build, and state lives in signals, not in React hooks such as `useState` ([state.md](reference/state.md)).
+The guide [comparison.md](reference/comparison.md) compares ECMact with VanJS, Lit and Solid; open it when choosing a
+library or porting from one of them.
 
 ## Rules of the review
 
 The six rules that the guides back. The command `/ecmact:review` checks the same list. Treat each as advice about the
 code in front of you, not as a reason to rewrite code the user did not ask you to touch.
 
-| Id  | The mistake                                                                                                                                  | Guide                                                                                  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| R01 | A signal read with `.value` where a prop or a child should stay reactive (`tags.p(count.value)`); pass the signal or `() => count.value`     | [getting-started.md](reference/getting-started.md), [signals.md](reference/signals.md) |
-| R02 | A timer, an observer or a listener on `window` started in `mounted` without returning a cleanup                                              | [lifecycle.md](reference/lifecycle.md)                                                 |
-| R03 | A plain element taken out with `element.remove()` while it reads signals; return it from a reactive child or put it in a component           | [lifecycle.md](reference/lifecycle.md)                                                 |
-| R04 | `html` or `srcdoc` given a value that is not markup the code controls; `html` does not sanitize                                              | [security.md](reference/security.md)                                                   |
-| R05 | An export used whose `since` is later than the installed version (see "The installed version")                                               | [api.md](reference/api.md)                                                             |
-| R06 | A component or widget name without a hyphen and without the prefix, or a widget attribute that is not listed in `attributes` (it is ignored) | [components.md](reference/components.md), [widgets.md](reference/widgets.md)           |
+| Id  | The mistake                                                                                                                                                                                                   | Guide                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| R01 | A signal read with `.value` where a prop or a child should stay reactive (`tags.p(count.value)`); pass the signal or `() => count.value`                                                                      | [getting-started.md](reference/getting-started.md), [signals.md](reference/signals.md) |
+| R02 | A timer, an observer or a listener on `window` started in `mounted` without returning a cleanup                                                                                                               | [lifecycle.md](reference/lifecycle.md)                                                 |
+| R03 | A plain element taken out with `element.remove()` while it reads signals; return it from a reactive child or put it in a component                                                                            | [lifecycle.md](reference/lifecycle.md)                                                 |
+| R04 | `html` or `srcdoc` given a value that is not markup the code controls; `html` does not sanitize                                                                                                               | [security.md](reference/security.md)                                                   |
+| R05 | An export used whose `since` is later than the installed version (see "The installed version")                                                                                                                | [api.md](reference/api.md)                                                             |
+| R06 | A `defineWidget` name without a hyphen, or a one-word `em` name while `prefix` is `''` (`em.Card` with the default prefix is right); or a widget attribute that is not listed in `attributes` (it is ignored) | [components.md](reference/components.md), [widgets.md](reference/widgets.md)           |
 
 ## Look it up
 
@@ -83,8 +84,8 @@ instead of reading whole guides:
 - `get_api` takes the name of an export and returns its declaration with the JSDoc, its summary, the version that added
   it and its guide. An unknown name returns the nearest names; an answer such as "state lives in signals" is a pointer,
   not an error.
-- `search_docs` takes a question and returns the best sections of the guides with their addresses. Open the guide at
-  that section.
+- `search_docs` takes a question and returns the best sections of the guides with the guide file and the anchor. Open
+  `reference/<guide>` at that anchor with the Read tool, not the web address.
 - `list_examples` lists the working examples of one group (`state`, `interface`, `requests`, `lifecycle`) or of all.
 
 When the tools are not available, open the file of the map below with the Read tool.
@@ -93,28 +94,28 @@ When the tools are not available, open the file of the map below with the Read t
 
 Open the file that covers the task. Do not load the reference as a whole.
 
-| Open                                               | When                                          |
-| -------------------------------------------------- | --------------------------------------------- |
-| [getting-started.md](reference/getting-started.md) | the first component, or a move from 2.x       |
-| [components.md](reference/components.md)           | components, props, slots, events, lists       |
-| [signals.md](reference/signals.md)                 | state, computed values, effects               |
-| [lifecycle.md](reference/lifecycle.md)             | mounting, cleanup of timers and listeners     |
-| [styling.md](reference/styling.md)                 | styles, shadow roots, global CSS              |
-| [styled.md](reference/styled.md)                   | styled elements and themes                    |
-| [context.md](reference/context.md)                 | passing values down the tree                  |
-| [state.md](reference/state.md)                     | the store                                     |
-| [forms.md](reference/forms.md)                     | form fields and validation                    |
-| [http.md](reference/http.md)                       | requests and their cancellation               |
-| [data.md](reference/data.md)                       | loading data for the interface                |
-| [routing.md](reference/routing.md)                 | routes and links                              |
-| [widgets.md](reference/widgets.md)                 | embeddable widgets with `defineWidget`        |
-| [security.md](reference/security.md)               | `html`, `srcdoc`, Trusted Types               |
-| [typescript.md](reference/typescript.md)           | typing components and props                   |
-| [tooling.md](reference/tooling.md)                 | the project, its scripts and tests            |
-| [limitations.md](reference/limitations.md)         | what the library does not do                  |
-| [comparison.md](reference/comparison.md)           | the difference from React and other libraries |
-| [api.md](reference/api.md)                         | every export with a summary and its guide     |
-| [types.md](reference/types.md)                     | the declaration and JSDoc of every export     |
-| [examples.md](reference/examples.md)               | working examples                              |
+| Open                                               | When                                      |
+| -------------------------------------------------- | ----------------------------------------- |
+| [getting-started.md](reference/getting-started.md) | the first component, or a move from 2.x   |
+| [components.md](reference/components.md)           | components, props, events, lists          |
+| [signals.md](reference/signals.md)                 | state, computed values, effects           |
+| [lifecycle.md](reference/lifecycle.md)             | mounting, cleanup of timers and listeners |
+| [styling.md](reference/styling.md)                 | styles, shadow roots, global CSS          |
+| [styled.md](reference/styled.md)                   | styled elements and themes                |
+| [context.md](reference/context.md)                 | passing values down the tree              |
+| [state.md](reference/state.md)                     | the store                                 |
+| [forms.md](reference/forms.md)                     | form fields and validation                |
+| [http.md](reference/http.md)                       | requests and their cancellation           |
+| [data.md](reference/data.md)                       | loading data for the interface            |
+| [routing.md](reference/routing.md)                 | routes and links                          |
+| [widgets.md](reference/widgets.md)                 | embeddable widgets with `defineWidget`    |
+| [security.md](reference/security.md)               | `html`, `srcdoc`, Trusted Types           |
+| [typescript.md](reference/typescript.md)           | typing components and props               |
+| [tooling.md](reference/tooling.md)                 | the project, its scripts and tests        |
+| [limitations.md](reference/limitations.md)         | what the library does not do              |
+| [comparison.md](reference/comparison.md)           | the difference from VanJS, Lit and Solid  |
+| [api.md](reference/api.md)                         | every export with a summary and its guide |
+| [types.md](reference/types.md)                     | the declaration and JSDoc of every export |
+| [examples.md](reference/examples.md)               | working examples                          |
 
 [llms.txt](reference/llms.txt) is the same index with the summary of each guide.
