@@ -1,0 +1,6 @@
+{
+  "name": "widget-empty",
+  "private": true,
+  "type": "module",
+  "dependencies": { "ecmact": "3.1.2" }
+}
