@@ -5,7 +5,12 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['**/coverage', 'plugins/ecmact/mcp', 'plugins/ecmact/skills/ecmact/reference']),
+  globalIgnores([
+    '**/coverage',
+    'plugins/ecmact/mcp',
+    'fixtures',
+    'plugins/ecmact/skills/ecmact/reference',
+  ]),
   js.configs.recommended,
   tseslint.configs.strict,
   tseslint.configs.stylistic,

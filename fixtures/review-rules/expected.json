@@ -1,0 +1,18 @@
+{
+  "findings": [
+    { "rule": "R01", "file": "src/r01-true.ts", "line": 5 },
+    { "rule": "R02", "file": "src/r02-true.ts", "line": 9 },
+    { "rule": "R03", "file": "src/r03-true.ts", "line": 7 },
+    { "rule": "R04", "file": "src/r04-true.ts", "line": 3 },
+    { "rule": "R05", "file": "src/r05-true.ts", "line": 5 },
+    { "rule": "R06", "file": "src/r06-true.ts", "line": 3 }
+  ],
+  "clean": [
+    "src/r01-false.ts",
+    "src/r02-false.ts",
+    "src/r03-false.ts",
+    "src/r04-false.ts",
+    "src/r05-false.ts",
+    "src/r06-false.ts"
+  ]
+}
