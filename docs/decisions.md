@@ -101,12 +101,15 @@ US6 adds `new`, `component`, `widget` and `review`, which installed users should
 (C4). The announced version stays the owner's word (PL24).
 
 - All four set `disable-model-invocation: true`, an `argument-hint` and a narrow `allowed-tools`: the scaffolder line for
-  `new`, the project's check scripts for `component` and `widget`, read-only git for `review`. The tools of the server are
+  `new`, the project's check scripts for `component` and `widget`, two exact git commands for `review`. `allowed-tools`
+  only pre-approves, so `review` also sets `disallowed-tools: Write Edit NotebookEdit` (the review of US6). The tools of the server are
   named in full, `mcp__plugin_ecmact_ecmact__<tool>`, and the suite checks each one against `server/src/server.ts`.
 - No `when_to_use`: a command that Claude never picks by itself needs no trigger text, and the listing stays small.
 - `review` holds its own copy of the rule table of the skill `ecmact` (a skill cannot include another file's text), and a
   test fails when the ids or the guides differ.
 - `new` passes `--yes` and a Tailwind flag for an app, and no Tailwind flag for a widget (the scaffolder stops with an
   error for that mix, `tooling.md`).
+- The review of the fixture hides its answers: files have neutral names and the expected list is
+  `fixtures/review-rules.expected.json`, outside the project that the model reads.
 - `fixtures/` is outside lint, format and the typecheck: it holds code that breaks the rules on purpose. R05 is judged
   against the version in `package.json` (3.1.2), because the fixture has no `node_modules`.

@@ -3,7 +3,8 @@ name: review
 description: 'Review ECMact code against the six rules R01 to R06 and report each finding with file, line, guide and fix. Changes no file.'
 argument-hint: '[path]'
 disable-model-invocation: true
-allowed-tools: Read Grep Glob Bash(git diff *) Bash(git status *) Bash(git ls-files *) mcp__plugin_ecmact_ecmact__get_api mcp__plugin_ecmact_ecmact__search_docs
+disallowed-tools: Write Edit NotebookEdit
+allowed-tools: Read Grep Glob Bash(git diff HEAD --name-only --relative --diff-filter=d) Bash(git ls-files --others --exclude-standard) mcp__plugin_ecmact_ecmact__get_api mcp__plugin_ecmact_ecmact__search_docs
 ---
 
 # Review ECMact code
@@ -13,8 +14,9 @@ The arguments are: `$ARGUMENTS`. This command only reads: it changes no file, an
 1. Check that the project uses ECMact: `ecmact` in `dependencies` or `devDependencies` of `package.json`. If it is
    not there, say that the project has no `ecmact` dependency and stop; report nothing else.
 2. Choose the files. With a path, review the files under it. Without one, review the TypeScript and JavaScript files
-   that changed (`git diff HEAD --name-only` and the untracked files from `git status --short`); if the tree is clean,
-   say so and ask for a path. Skip `node_modules` and build output.
+   that changed (`git diff HEAD --name-only --relative --diff-filter=d`, and the new files from
+   `git ls-files --others --exclude-standard`); if the tree is clean, or git fails because there is no repository, say
+   so and ask for a path. Skip `node_modules` and build output.
 3. Find the installed version in `node_modules/ecmact/package.json`; without it, take the version in `package.json` and
    say that it is the declared one. Rule R05 compares against it, using `get_api` for the version that added an export.
 4. Read each file and check it against the rules below. Report only what a rule names. A pattern the rule does not name
@@ -34,6 +36,9 @@ The arguments are: `$ARGUMENTS`. This command only reads: it changes no file, an
 | R06 | A `defineWidget` name without a hyphen, or a one-word `em` name while `prefix` is `''` (`em.Card` with the default prefix is right); or a widget attribute that is not listed in `attributes` (it is ignored) | [components.md](../ecmact/reference/components.md), [widgets.md](../ecmact/reference/widgets.md)           |
 
 ## The report
+
+Report the line of the code that breaks the rule: for R05 the line of the use, not the import; for R02 the line that
+starts the timer, the observer or the listener.
 
 One block per finding, in the order of the files and lines:
 

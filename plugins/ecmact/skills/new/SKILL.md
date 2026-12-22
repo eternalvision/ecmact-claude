@@ -25,5 +25,5 @@ files itself, and it never lets the scaffolder wait for an answer.
 4. Report what the scaffolder printed and the next steps it names. Do not run `npm install` or start a server unless the
    user asks.
 
-If the command fails, show its error as it is and stop. The options of the scaffolder are listed in
+If the command fails, show its error as it is and stop. Never add `--force`: a folder that is not empty ends the run. The options of the scaffolder are listed in
 [tooling.md](../ecmact/reference/tooling.md); use the tool `search_docs` for anything not covered there.

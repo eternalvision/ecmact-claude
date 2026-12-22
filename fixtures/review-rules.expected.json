@@ -1,0 +1,18 @@
+{
+  "findings": [
+    { "rule": "R01", "file": "src/status.ts", "line": 5, "code": "tags.p(count.value)" },
+    { "rule": "R02", "file": "src/timer.ts", "line": 9, "code": "setInterval(" },
+    { "rule": "R03", "file": "src/chip.ts", "line": 7, "code": "badge.remove()" },
+    { "rule": "R04", "file": "src/preview.ts", "line": 3, "code": "html: comment" },
+    { "rule": "R05", "file": "src/panel.ts", "line": 5, "code": "show(" },
+    { "rule": "R06", "file": "src/tile.ts", "line": 3, "code": "defineWidget('pricetag'" }
+  ],
+  "clean": [
+    "src/label.ts",
+    "src/clock.ts",
+    "src/tag.ts",
+    "src/banner.ts",
+    "src/list.ts",
+    "src/price.ts"
+  ]
+}
